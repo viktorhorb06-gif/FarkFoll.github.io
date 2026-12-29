@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PartyBox: Бункер и Шпион</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #38bdf8;
+    --accent2: #f59e0b;
+    --danger: #ef4444;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    margin: 0; padding: 20px; background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+  }
+  .container { width: 100%; max-width: 560px; }
+  h1 { text-align: center; margin: 10px 0 6px; font-size: 1.9rem; }
+  .subtitle { text-align: center; color: var(--muted); margin-bottom: 24px; font-size: 0.95rem; }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35); margin-bottom: 16px;
+  }
+  .btn {
+    width: 100%; padding: 14px 18px; border: none; border-radius: 12px;
+    font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 10px;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-amber { background: var(--accent2); color: #0f172a; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-ghost { background: #334155; color: var(--text); }
+  .row { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
+  .row label { flex: 1; color: var(--muted); }
+  input[type="number"], input[type="file"] {
+    background: #0f172a; color: var(--text); border: 1px solid #334155;
+    border-radius: 8px; padding: 8px 12px; font-size: 1rem; width: 90px;
+  }
+  input[type="file"] { width: 100%; font-size: 0.85rem; }
+  .hidden { display: none; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    background: #0f172a; color: var(--accent); font-size: 0.85rem; font-weight: 600;
+  }
+  .secret-box {
+    background: #0f172a; border: 1px dashed #475569; border-radius: 12px;
+    padding: 18px; text-align: center; margin: 14px 0;
+  }
+  .trait { text-align: left; padding: 8px 0; border-bottom: 1px solid #1e293b; }
+  .trait:last-child { border-bottom: none; }
+  .trait span { color: var(--muted); display: block; font-size: 0.8rem; }
+  .spy-alert { color: var(--danger); font-size: 1.6rem; font-weight: 800; }
+  .timer { font-size: 2.4rem; font-weight: 800; text-align: center; margin: 12px 0; color: var(--accent); }
+  .small { font-size: 0.82rem; color: var(--muted); text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎮 PartyBox</h1>
+  <div class="subtitle">Бункер и Шпион — на одном экране</div>
+
+  <!-- ГЛАВНОЕ МЕНЮ -->
+  <div id="screen-menu" class="card">
+    <button class="btn btn-amber" onclick="openSetup('bunker')">🛡️ Играть в «Бункер»</button>
+    <button class="btn btn-primary" onclick="openSetup('spy')">🕵️ Играть в «Шпиона»</button>
+    <hr style="border:none;border-top:1px solid #334155;margin:18px 0;">
+    <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px;">
+      Загрузить свою базу (<code>bunker-spy-db.json</code>):
+    </div>
+    <input type="file" accept=".json" onchange="loadCustomDB(event)">
+    <div id="db-status" class="small">Используется встроенная база данных</div>
+  </div>
+
+  <!-- НАСТРОЙКА ИГРЫ -->
+  <div id="screen-setup" class="card hidden">
+    <h2 id="setup-title" style="margin-top:0;">Настройка</h2>
+    <div class="row">
+      <label>Количество игроков:</label>
+      <input type="number" id="player-count" min="3" max="20" value="6">
+    </div>
+    <div id="spy-count-row" class="row hidden">
+      <label>Количество шпионов:</label>
+      <input type="number" id="spy-count" min="1" max="4" value="1">
+    </div>
+    <div id="spy-time-row" class="row hidden">
+      <label>Таймер (минут):</label>
+      <input type="number" id="spy-minutes" min="1" max="20" value="8">
+    </div>
+    <button class="btn btn-primary" onclick="startGame()">Начать игру</button>
+    <button class="btn btn-ghost" onclick="showScreen('screen-menu')">Назад</button>
+  </div>
+
+  <!-- КАТАСТРОФА ДЛЯ БУНКЕРА -->
+  <div id="screen-catastrophe" class="card hidden">
+    <span class="badge">Бункер • Сценарий</span>
+    <h2 id="cat-name" style="margin:10px 0 6px;"></h2>
+    <p id="cat-desc" style="color:var(--muted);line-height:1.5;"></p>
+    <button class="btn btn-amber" onclick="showPassScreen()">Перейти к раздаче карточек</button>
+    <button class="btn btn-ghost" onclick="showScreen('screen-menu')">В меню</button>
+  </div>
+
+  <!-- ПЕРЕДАЧА ТЕЛЕФОНА -->
+  <div id="screen-pass" class="card hidden">
+    <div style="text-align:center;">
+      <span class="badge" id="pass-badge">Игрок 1</span>
+      <h2 style="margin:14px 0 6px;">Передайте устройство</h2>
+      <p style="color:var(--muted);">Убедитесь, что никто другой не смотрит на экран.</p>
+    </div>
+    <button class="btn btn-primary" onclick="revealCard()">Показать мою карточку</button>
+  </div>
+
+  <!-- ПОКАЗ КАРТОЧКИ -->
+  <div id="screen-reveal" class="card hidden">
+    <div style="text-align:center;">
+      <span class="badge" id="reveal-badge">Игрок 1</span>
+    </div>
+    <div id="reveal-content" class="secret-box"></div>
+    <button class="btn btn-ghost" onclick="nextPlayer()">Скрыть и передать дальше</button>
+  </div>
+
+  <!-- ФИНАЛ / ТАЙМЕР -->
+  <div id="screen-round" class="card hidden">
+    <h2 id="round-title" style="text-align:center;margin-top:0;">Раунд идёт!</h2>
+    <div id="timer-block" class="hidden">
+      <div class="timer" id="timer-display">08:00</div>
+      <button class="btn btn-amber" id="timer-toggle" onclick="toggleTimer()">Старт таймера</button>
+    </div>
+    <p id="round-hint" class="small" style="font-size:0.95rem;"></p>
+    <button class="btn btn-primary" onclick="openSetup(state.mode)">Новая игра</button>
+    <button class="btn btn-ghost" onclick="showScreen('screen-menu')">Главное меню</button>
+  </div>
+</div>
+
+<script>
+  let DB = {"version": "1.0", "bunker": {"professions": ["Врач-хирург", "Инженер-механик", "Агроном", "Биолог", "Электрик", "Военный медик", "Психолог", "Программист", "Повар", "Строитель", "Пожарный", "Учитель", "Ветеринар", "Химик", "Водопроводчик", "Сварщик", "Пилот", "Фермер", "Фармацевт", "Радиотехник"], "health": ["Полностью здоров(а)", "Идеальное здоровье", "Лёгкая близорукость (-1.5)", "Аллергия на цитрусовые", "Астма (лёгкая форма)", "Спортивное телосложение", "Плоскостопие", "Хроническая мигрень (редко)", "Отличный иммунитет", "Боязнь темноты (лёгкая)", "Сильная выносливость", "Склонность к простудам"], "hobbies": ["Выживание в лесу", "Ремонт электроники", "Садоводство", "Кулинария", "Первая помощь", "Стрельба из лука", "Шитьё", "Деревообработка", "Психология", "Игра на гитаре", "Рыбалка", "Химические опыты", "Шахматы", "Йога и медитация", "Радиодело", "Автомеханика"], "luggage": ["Аптечка первой помощи", "Набор инструментов", "Семена овощей (2 кг)", "Фонарь на солнечной батарее", "Огниво и нож", "Рация (2 шт.)", "Фильтр для воды", "Справочник по медицине", "Запас консервов (10 шт.)", "Тёплый спальник", "Мультитул", "Набор ниток и игл", "Канистра со спиртом (5 л)", "Аккумулятор и зарядное устройство", "Учебник по агрономии"], "facts": ["Знает 3 языка", "Умеет водить трактор", "Служил(а) в армии", "Боится пауков", "Не умеет плавать", "Имеет разряд по бегу", "Умеет печь хлеб", "Знает азбуку Морзе", "Очень спокойный(ая) в стрессе", "Храпит во сне", "Отличное зрение в темноте", "Быстро учится новому", "Упрямый характер", "Отличный организатор", "Хорошо поёт"], "catastrophes": [{"name": "Ядерная зима", "desc": "Резкое похолодание до -30°C, радиационный фон на поверхности. В бункере нужно продержаться 2 года."}, {"name": "Глобальная эпидемия", "desc": "Смертельный вирус уничтожил 95% населения. Важно сохранить здоровье и найти вакцину."}, {"name": "Падение астероида", "desc": "Пыльная буря закрыла солнце на 3 года. Выживание зависит от запасов и выращивания еды под лампами."}, {"name": "Восстание машин", "desc": "ИИ контролирует поверхность. Связь и электронику нужно использовать осторожно."}]}, "spy": {"locations": [{"name": "Больница", "roles": ["Врач", "Медсестра", "Пациент", "Хирург", "Охранник", "Регистратор"]}, {"name": "Банк", "roles": ["Кассир", "Охранник", "Директор", "Клиент", "Инкассатор", "Консультант"]}, {"name": "Самолёт", "roles": ["Пилот", "Стюардесса", "Пассажир", "Авиатехник", "Маршал", "Второй пилот"]}, {"name": "Пляж", "roles": ["Спасатель", "Турист", "Продавец мороженого", "Серфер", "Фотограф", "Аниматор"]}, {"name": "Ресторан", "roles": ["Шеф-повар", "Официант", "Критик", "Гость", "Бармен", "Уборщик"]}, {"name": "Школа", "roles": ["Директор", "Учитель", "Ученик", "Охранник", "Уборщица", "Физрук"]}, {"name": "Киностудия", "roles": ["Режиссёр", "Актёр", "Оператор", "Гримёр", "Сценарист", "Каскадёр"]}, {"name": "Космическая станция", "roles": ["Командир", "Инженер", "Врач", "Турист", "Биолог", "Связист"]}, {"name": "Подводная лодка", "roles": ["Капитан", "Радист", "Кок", "Механик", "Штурман", "Сонарщик"]}, {"name": "Пиратский корабль", "roles": ["Капитан", "Боцман", "Кок", "Юнга", "Пленник", "Канонир"]}]}};
+
+  const state = {
+    mode: 'bunker',
+    players: [],
+    currentIndex: 0,
+    timerId: null,
+    secondsLeft: 480
+  };
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.container > .card').forEach(c => c.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+  }
+
+  function loadCustomDB(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (parsed.bunker && parsed.spy) {
+          DB = parsed;
+          document.getElementById('db-status').textContent = 'Загружена база: ' + file.name;
+        } else {
+          alert('Неверный формат JSON. Нужны ключи "bunker" и "spy".');
+        }
+      } catch {
+        alert('Не удалось прочитать JSON файл.');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function openSetup(mode) {
+    stopTimer();
+    state.mode = mode;
+    document.getElementById('setup-title').textContent =
+      mode === 'bunker' ? '🛡️ Настройка: Бункер' : '🕵️ Настройка: Шпион';
+    document.getElementById('spy-count-row').classList.toggle('hidden', mode !== 'spy');
+    document.getElementById('spy-time-row').classList.toggle('hidden', mode !== 'spy');
+    showScreen('screen-setup');
+  }
+
+  function startGame() {
+    const count = Math.max(3, Math.min(20, parseInt(document.getElementById('player-count').value) || 6));
+    state.players = [];
+    state.currentIndex = 0;
+
+    if (state.mode === 'bunker') {
+      const cat = pick(DB.bunker.catastrophes);
+      document.getElementById('cat-name').textContent = cat.name;
+      document.getElementById('cat-desc').textContent = cat.desc;
+      for (let i = 0; i < count; i++) {
+        const gender = pick(['Мужчина', 'Женщина']);
+        const age = 18 + Math.floor(Math.random() * 48);
+        state.players.push({
+          type: 'bunker',
+          data: {
+            'Пол и возраст': `${gender}, ${age} лет`,
+            'Профессия': pick(DB.bunker.professions),
+            'Здоровье': pick(DB.bunker.health),
+            'Хобби': pick(DB.bunker.hobbies),
+            'Багаж': pick(DB.bunker.luggage),
+            'Доп. факт': pick(DB.bunker.facts)
+          }
+        });
+      }
+      showScreen('screen-catastrophe');
+    } else {
+      const spyCount = Math.max(1, Math.min(count - 1, parseInt(document.getElementById('spy-count').value) || 1));
+      const minutes = Math.max(1, Math.min(20, parseInt(document.getElementById('spy-minutes').value) || 8));
+      state.secondsLeft = minutes * 60;
+      updateTimerDisplay();
+
+      const loc = pick(DB.spy.locations);
+      const spyIndices = new Set();
+      while (spyIndices.size < spyCount) {
+        spyIndices.add(Math.floor(Math.random() * count));
+      }
+      for (let i = 0; i < count; i++) {
+        if (spyIndices.has(i)) {
+          state.players.push({ type: 'spy', isSpy: true });
+        } else {
+          state.players.push({ type: 'spy', isSpy: false, location: loc.name, role: pick(loc.roles) });
+        }
+      }
+      showPassScreen();
+    }
+  }
+
+  function showPassScreen() {
+    const num = state.currentIndex + 1;
+    document.getElementById('pass-badge').textContent = `Игрок ${num} из ${state.players.length}`;
+    showScreen('screen-pass');
+  }
+
+  function revealCard() {
+    const num = state.currentIndex + 1;
+    const p = state.players[state.currentIndex];
+    document.getElementById('reveal-badge').textContent = `Игрок ${num}`;
+    const box = document.getElementById('reveal-content');
+
+    if (p.type === 'bunker') {
+      box.innerHTML = Object.entries(p.data)
+        .map(([k, v]) => `<div class="trait"><span>${k}</span><strong>${v}</strong></div>`)
+        .join('');
+    } else if (p.isSpy) {
+      box.innerHTML = `<div class="spy-alert">🕵️ ВЫ — ШПИОН!</div><p style="color:var(--muted);">Постарайтесь угадать локацию и не выдать себя.</p>`;
+    } else {
+      box.innerHTML = `<div style="color:var(--muted);font-size:0.9rem;">Локация</div><div style="font-size:1.6rem;font-weight:800;margin:6px 0;color:var(--accent);">${p.location}</div><div style="color:var(--muted);font-size:0.9rem;">Ваша роль: <strong>${p.role}</strong></div>`;
+    }
+    showScreen('screen-reveal');
+  }
+
+  function nextPlayer() {
+    state.currentIndex++;
+    if (state.currentIndex < state.players.length) {
+      showPassScreen();
+    } else {
+      const isSpy = state.mode === 'spy';
+      document.getElementById('timer-block').classList.toggle('hidden', !isSpy);
+      document.getElementById('round-title').textContent = isSpy ? 'Время задавать вопросы!' : 'Все карточки розданы!';
+      document.getElementById('round-hint').textContent = isSpy
+        ? 'Задавайте друг другу вопросы о локации и вычислите шпиона.'
+        : 'Открывайте характеристики по кругу и обсуждайте, кто попадёт в бункер.';
+      showScreen('screen-round');
+    }
+  }
+
+  function updateTimerDisplay() {
+    const m = String(Math.floor(state.secondsLeft / 60)).padStart(2, '0');
+    const s = String(state.secondsLeft % 60).padStart(2, '0');
+    document.getElementById('timer-display').textContent = `${m}:${s}`;
+  }
+
+  function toggleTimer() {
+    const btn = document.getElementById('timer-toggle');
+    if (state.timerId) {
+      stopTimer();
+      btn.textContent = 'Продолжить';
+    } else {
+      btn.textContent = 'Пауза';
+      state.timerId = setInterval(() => {
+        if (state.secondsLeft > 0) {
+          state.secondsLeft--;
+          updateTimerDisplay();
+        } else {
+          stopTimer();
+          document.getElementById('timer-display').textContent = '00:00';
+          btn.textContent = 'Время вышло!';
+        }
+      }, 1000);
+    }
+  }
+
+  function stopTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+</script>
+</body>
+</html>
