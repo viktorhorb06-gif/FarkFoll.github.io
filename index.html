@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070d17" />
+  <title>PartyBox — «Шпион», «Бункер» и «Правда или действие» на одном телефоне</title>
+  <meta name="description" content="Новогодний PartyBox: «Шпион», «Бункер» и «Правда или действие» для компании на одном телефоне. Бесплатно и без регистрации." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-midnight: #070d17;
+      --glass-start: rgba(18, 30, 48, 0.92);
+      --glass-end: rgba(11, 19, 32, 0.95);
+      --border-ice: rgba(186, 218, 255, 0.13);
+      --border-ice-hover: rgba(186, 218, 255, 0.30);
+
+      --gold: #e6b85c;
+      --gold-hover: #f2cb78;
+      --gold-text: #141008;
+      --gold-soft: rgba(230, 184, 92, 0.14);
+
+      --ice: #7dc8f7;
+      --ice-soft: rgba(125, 200, 247, 0.14);
+      --pine: #5cc59a;
+      --pine-soft: rgba(92, 197, 154, 0.14);
+      --berry: #e97d8e;
+      --berry-soft: rgba(233, 125, 142, 0.14);
+
+      --text-main: #f3f7fc;
+      --text-secondary: #a8b7cc;
+      --text-muted: #8294ad;
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 11px;
+      --font: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      background-color: var(--bg-midnight);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    /* ===== ФОНОВАЯ АТМОСФЕРА ===== */
+    .app-shell {
+      position: relative;
+      min-height: 100dvh;
+      background:
+        radial-gradient(ellipse 70% 42% at 20% -8%, rgba(230, 184, 92, 0.11), transparent 62%),
+        radial-gradient(ellipse 75% 48% at 85% -12%, rgba(74, 134, 214, 0.16), transparent 65%),
+        radial-gradient(ellipse 60% 35% at 50% 108%, rgba(92, 197, 154, 0.06), transparent 70%),
+        var(--bg-midnight);
+      overflow-x: hidden;
+    }
+
+    /* Деликатная морозная сетка/текстура */
+    .app-shell::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.14;
+      background-image: radial-gradient(rgba(186, 218, 255, 0.32) 0.6px, transparent 0.6px);
+      background-size: 16px 16px;
+      mask-image: linear-gradient(to bottom, black, transparent 70%);
+    }
+
+    /* ===== НОВОГОДНЯЯ ГИРЛЯНДА ===== */
+    .garland {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 28px;
+      overflow: hidden;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      border-top: 1px solid rgba(230, 184, 92, 0.18);
+    }
+
+    .garland::before {
+      content: "";
+      position: absolute;
+      left: -2%;
+      right: -2%;
+      top: -18px;
+      height: 30px;
+      border-bottom: 1.5px solid rgba(186, 218, 255, 0.18);
+      border-radius: 50%;
+    }
+
+    .bulb {
+      position: relative;
+      margin-top: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 2px;
+      width: 3px;
+      height: 3px;
+      background: rgba(186, 218, 255, 0.35);
+      border-radius: 1px;
+    }
+
+    .bulb.gold { background: #f2cb78; box-shadow: 0 0 10px 2px rgba(230, 184, 92, 0.6); }
+    .bulb.ice { background: #9ad8ff; box-shadow: 0 0 10px 2px rgba(125, 200, 247, 0.55); animation-delay: 0.7s; }
+    .bulb.pine { background: #73dbb0; box-shadow: 0 0 10px 2px rgba(92, 197, 154, 0.5); animation-delay: 1.4s; }
+    .bulb.berry { background: #f399a7; box-shadow: 0 0 10px 2px rgba(233, 125, 142, 0.55); animation-delay: 2.1s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.92; transform: scale(1); }
+      50% { opacity: 0.38; transform: scale(0.84); }
+    }
+
+    /* ===== СНЕГОПАД ===== */
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -16px;
+      border-radius: 50%;
+      background: rgba(243, 247, 252, 0.72);
+      box-shadow: 0 0 6px rgba(186, 218, 255, 0.45);
+      animation: snowfall linear infinite;
+    }
+
+    @keyframes snowfall {
+      0% {
+        transform: translateY(-20px) translateX(0);
+      }
+      50% {
+        transform: translateY(52vh) translateX(var(--drift, 18px));
+      }
+      100% {
+        transform: translateY(108vh) translateX(calc(var(--drift, 18px) * -0.6));
+      }
+    }
+
+    /* ===== КОНТЕЙНЕР ===== */
+    .app-content {
+      position: relative;
+      z-index: 2;
+      max-width: 1120px;
+      width: calc(100% - 48px);
+      margin: 0 auto;
+      padding: 8px 0 56px;
+    }
+
+    /* ===== ШАПКА ===== */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: clamp(28px, 4.5vw, 52px);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      min-height: 44px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      border: 1px solid rgba(230, 184, 92, 0.42);
+      background: linear-gradient(145deg, rgba(230, 184, 92, 0.22), rgba(20, 38, 66, 0.9));
+      color: var(--gold-hover);
+      box-shadow: 0 6px 22px rgba(230, 184, 92, 0.14), inset 0 1px rgba(255, 255, 255, 0.16);
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .brand:hover .brand-mark {
+      transform: translateY(-2px) rotate(-4deg);
+      border-color: rgba(242, 203, 120, 0.72);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-badge {
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-ice);
+      background: rgba(15, 26, 44, 0.75);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .snow-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-ice);
+      background: rgba(15, 26, 44, 0.8);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      transition: all 0.18s ease;
+    }
+
+    .snow-toggle.active {
+      border-color: rgba(125, 200, 247, 0.45);
+      background: rgba(125, 200, 247, 0.14);
+      color: #c9e8ff;
+    }
+
+    .snow-toggle:hover {
+      border-color: var(--border-ice-hover);
+      color: var(--text-main);
+    }
+
+    /* ===== ПОВЕРХНОСТИ И КНОПКИ ===== */
+    .surface {
+      background: linear-gradient(145deg, var(--glass-start), var(--glass-end));
+      border: 1px solid var(--border-ice);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.34), inset 0 1px rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius-lg);
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.985);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      color: var(--gold-text);
+      box-shadow: 0 8px 24px rgba(230, 184, 92, 0.24), inset 0 1px rgba(255, 255, 255, 0.42);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--gold-hover);
+      box-shadow: 0 12px 30px rgba(230, 184, 92, 0.34), inset 0 1px rgba(255, 255, 255, 0.5);
+    }
+
+    .btn-primary:disabled {
+      background: rgba(25, 38, 58, 0.85);
+      color: var(--text-muted);
+      border-color: var(--border-ice);
+      opacity: 0.8;
+    }
+
+    .btn-line {
+      background: rgba(15, 27, 45, 0.45);
+      border-color: rgba(186, 218, 255, 0.22);
+      color: var(--text-main);
+    }
+
+    .btn-line:hover:not(:disabled) {
+      border-color: rgba(230, 184, 92, 0.5);
+      background: rgba(230, 184, 92, 0.08);
+    }
+
+    .btn-soft {
+      background: rgba(26, 42, 66, 0.82);
+      border-color: var(--border-ice);
+      color: var(--text-main);
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      background: rgba(34, 54, 84, 0.92);
+      border-color: var(--border-ice-hover);
+    }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid var(--border-ice);
+      background: rgba(15, 27, 45, 0.88);
+      color: var(--text-main);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: rgba(230, 184, 92, 0.45);
+      background: rgba(24, 40, 65, 0.95);
+      transform: translateX(-2px);
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: clamp(32px, 6vw, 76px);
+      align-items: center;
+      margin-bottom: clamp(44px, 6vw, 72px);
+    }
+
+    .hero h1 {
+      font-size: clamp(40px, 5.4vw, 66px);
+      font-weight: 800;
+      line-height: 1.03;
+      letter-spacing: -0.055em;
+      margin: 14px 0 18px;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      color: var(--gold);
+      display: block;
+    }
+
+    .hero-copy {
+      color: var(--text-secondary);
+      font-size: 16px;
+      line-height: 1.65;
+      max-width: 490px;
+      margin: 0 0 24px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .mobile-perks {
+      display: none;
+      margin-top: 14px;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    /* НОВОГОДНИЙ БИЛЕТ (десктоп) */
+    .hero-art {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 290px;
+      isolation: isolate;
+    }
+
+    .hero-art::before {
+      content: "";
+      position: absolute;
+      width: min(92%, 410px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(230, 184, 92, 0.16), rgba(74, 134, 214, 0.12) 48%, transparent 72%);
+      z-index: -1;
+    }
+
+    .party-ticket {
+      position: relative;
+      width: min(100%, 380px);
+      padding: 28px 30px 24px;
+      border-radius: 22px;
+      border: 1px solid rgba(230, 184, 92, 0.36);
+      background: linear-gradient(145deg, rgba(24, 41, 66, 0.96), rgba(12, 21, 36, 0.98) 70%);
+      color: var(--text-main);
+      transform: rotate(2.6deg);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.5), 0 0 0 8px rgba(230, 184, 92, 0.03), inset 0 1px rgba(255, 255, 255, 0.12);
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease;
+    }
+
+    .party-ticket:hover {
+      transform: rotate(0deg) translateY(-4px);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.56), 0 0 0 8px rgba(230, 184, 92, 0.05), inset 0 1px rgba(255, 255, 255, 0.15);
+    }
+
+    .party-ticket::before,
+    .party-ticket::after {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--bg-midnight);
+      top: 56%;
+      border: 1px solid rgba(230, 184, 92, 0.24);
+    }
+
+    .party-ticket::before { left: -12px; }
+    .party-ticket::after { right: -12px; }
+
+    .ticket-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border-bottom: 1px dashed rgba(230, 184, 92, 0.34);
+      padding-bottom: 14px;
+    }
+
+    .ticket-big {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.055em;
+      margin: 22px 0 10px;
+      color: var(--text-main);
+    }
+
+    .ticket-sub {
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .ticket-foot {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin-top: 24px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(186, 218, 255, 0.1);
+    }
+
+    .floating-note {
+      position: absolute;
+      right: 0;
+      bottom: 8px;
+      padding: 10px 15px;
+      border-radius: 13px;
+      border: 1px solid rgba(230, 184, 92, 0.36);
+      background: rgba(18, 30, 48, 0.94);
+      color: var(--gold-hover);
+      font-size: 12px;
+      font-weight: 700;
+      transform: rotate(-4deg);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+    }
+
+    /* ===== ВЫБОР ИГР ===== */
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      scroll-margin-top: 18px;
+    }
+
+    .section-head h2 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      margin: 4px 0 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-ice);
+      background: rgba(15, 26, 44, 0.85);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-pill svg {
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .game-card {
+      position: relative;
+      overflow: hidden;
+      text-align: left;
+      border-radius: var(--radius-lg);
+      padding: 22px 22px 20px;
+      border: 1px solid var(--border-ice);
+      background: linear-gradient(145deg, var(--glass-start), var(--glass-end));
+      color: var(--text-main);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    .game-card::after {
+      content: "";
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      right: -75px;
+      bottom: -85px;
+      border-radius: 50%;
+      pointer-events: none;
+      transition: transform 0.3s ease;
+    }
+
+    .game-card.spy::after { background: rgba(125, 200, 247, 0.11); }
+    .game-card.bunker::after { background: rgba(92, 197, 154, 0.11); }
+    .game-card.truth::after { background: rgba(233, 125, 142, 0.11); }
+
+    .game-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.36);
+    }
+
+    .game-card.spy:hover { border-color: rgba(125, 200, 247, 0.48); }
+    .game-card.bunker:hover { border-color: rgba(92, 197, 154, 0.48); }
+    .game-card.truth:hover { border-color: rgba(233, 125, 142, 0.48); }
+    .game-card:hover::after { transform: scale(1.28); }
+
+    .game-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+    }
+
+    .game-card.spy .game-icon, .icon-spy {
+      color: var(--ice);
+      background: var(--ice-soft);
+      border: 1px solid rgba(125, 200, 247, 0.28);
+    }
+
+    .game-card.bunker .game-icon, .icon-bunker {
+      color: var(--pine);
+      background: var(--pine-soft);
+      border: 1px solid rgba(92, 197, 154, 0.28);
+    }
+
+    .game-card.truth .game-icon, .icon-truth {
+      color: var(--berry);
+      background: var(--berry-soft);
+      border: 1px solid rgba(233, 125, 142, 0.28);
+    }
+
+    .game-arrow {
+      position: absolute;
+      right: 18px;
+      top: 22px;
+      color: var(--text-muted);
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .game-card:hover .game-arrow {
+      transform: translateX(3px);
+      color: var(--gold);
+    }
+
+    .game-card h3 {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin: 0 0 8px;
+    }
+
+    .game-card p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin: 0 0 18px;
+      flex: 1;
+    }
+
+    .game-meta {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .home-foot {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(186, 218, 255, 0.09);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* ===== ЭКРАН НАСТРОЙКИ ===== */
+    .page-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .page-head h1 {
+      font-size: clamp(28px, 4.4vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      margin: 0;
+      line-height: 1.08;
+    }
+
+    .page-head p {
+      color: var(--text-secondary);
+      margin: 5px 0 0;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .setup-layout {
+      display: grid;
+      grid-template-columns: 1fr 316px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: clamp(20px, 3vw, 28px);
+    }
+
+    .panel-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 6px 0 6px;
+    }
+
+    .panel-sub {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin: 0 0 16px;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: 0;
+      padding: 6px 10px;
+      border-radius: 8px;
+      color: var(--berry);
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.16s ease;
+    }
+
+    .clear-btn:hover {
+      background: var(--berry-soft);
+    }
+
+    /* Поле ввода + кнопка ВСЕГДА в одну строку */
+    .add-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .text-input {
+      min-width: 0;
+      width: 100%;
+      min-height: 48px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(186, 218, 255, 0.2);
+      background: rgba(7, 13, 23, 0.78);
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .text-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(230, 184, 92, 0.16);
+    }
+
+    .btn-add {
+      padding: 0 16px;
+      min-height: 48px;
+      white-space: nowrap;
+    }
+
+    /* Компактные чипы игроков */
+    .player-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .player-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--border-ice);
+      background: rgba(24, 39, 62, 0.85);
+      border-radius: 11px;
+      padding: 2px 2px 2px 11px;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      min-height: 40px;
+      max-width: 100%;
+    }
+
+    .player-chip span {
+      overflow-wrap: anywhere;
+    }
+
+    .player-chip button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      width: 34px;
+      height: 36px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .player-chip button:hover {
+      background: var(--berry-soft);
+      color: var(--berry);
+    }
+
+    .empty-players {
+      padding: 18px;
+      text-align: center;
+      border: 1px dashed rgba(186, 218, 255, 0.22);
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 14px;
+      background: rgba(7, 13, 23, 0.35);
+    }
+
+    .form-error {
+      color: var(--berry);
+      font-size: 13px;
+      font-weight: 600;
+      margin: 10px 0 0;
+    }
+
+    .setting-block {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(186, 218, 255, 0.1);
+    }
+
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .choice {
+      min-height: 42px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-ice);
+      background: rgba(14, 25, 42, 0.78);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.16s ease;
+    }
+
+    .choice:hover {
+      border-color: var(--border-ice-hover);
+      color: var(--text-main);
+    }
+
+    .choice.active {
+      background: var(--gold-soft);
+      border-color: rgba(230, 184, 92, 0.65);
+      color: var(--gold-hover);
+    }
+
+    .choice.pine.active {
+      background: var(--pine-soft);
+      border-color: rgba(92, 197, 154, 0.6);
+      color: #9be8c7;
+    }
+
+    .scenario-preview {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(92, 197, 154, 0.28);
+      background: linear-gradient(145deg, rgba(16, 38, 36, 0.65), rgba(11, 23, 30, 0.78));
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .scenario-preview strong {
+      display: block;
+      color: var(--pine);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    /* Боковая карточка запуска (десктоп) */
+    .start-box {
+      padding: 24px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-ice);
+      background: linear-gradient(155deg, rgba(22, 36, 58, 0.94), rgba(11, 19, 32, 0.96));
+      position: sticky;
+      top: 20px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.34);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .start-box.ready {
+      border-color: rgba(230, 184, 92, 0.55);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.34), 0 0 36px rgba(230, 184, 92, 0.14);
+    }
+
+    .start-box h3 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin: 10px 0 8px;
+    }
+
+    .start-box p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.55;
+      margin: 0 0 18px;
+    }
+
+    .start-box .btn {
+      width: 100%;
+    }
+
+    .btn-resume {
+      margin-bottom: 10px;
+    }
+
+    /* Фиксированная нижняя панель (мобильный) */
+    .mobile-sticky-bar {
+      display: none;
+    }
+
+    /* ===== ИГРОВЫЕ ЭКРАНЫ ===== */
+    .game-stage {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .stage-card {
+      padding: clamp(24px, 5vw, 44px);
+      text-align: center;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-card h2 {
+      font-size: clamp(26px, 4.6vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 1.12;
+      margin: 10px 0 12px;
+    }
+
+    .stage-card p {
+      color: var(--text-secondary);
+      line-height: 1.65;
+      max-width: 490px;
+      margin: 0 auto 20px;
+      font-size: 15px;
+    }
+
+    .stage-card p strong {
+      color: var(--text-main);
+    }
+
+    .step-count {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .secret-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 26px 28px;
+      border-radius: 18px;
+      margin: 16px auto 22px;
+      border: 1px solid rgba(125, 200, 247, 0.35);
+      background: linear-gradient(145deg, rgba(20, 42, 66, 0.92), rgba(12, 24, 40, 0.96));
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+    }
+
+    .secret-card .role {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin-top: 8px;
+      color: var(--text-main);
+    }
+
+    .secret-card.spy-role {
+      border-color: rgba(233, 125, 142, 0.45);
+      background: linear-gradient(145deg, rgba(58, 24, 34, 0.88), rgba(28, 16, 26, 0.94));
+    }
+
+    .secret-card.spy-role .eyebrow {
+      color: var(--berry);
+    }
+
+    .player-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+      gap: 10px;
+      width: 100%;
+      margin: 16px 0 20px;
+    }
+
+    .player-select {
+      min-height: 48px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-ice);
+      background: rgba(16, 28, 46, 0.85);
+      color: var(--text-main);
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: all 0.16s ease;
+    }
+
+    .player-select:hover {
+      border-color: rgba(230, 184, 92, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .player-select.selected {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold-hover);
+    }
+
+    .scenario-card {
+      width: 100%;
+      text-align: left;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(92, 197, 154, 0.3);
+      background: linear-gradient(145deg, rgba(16, 38, 36, 0.65), rgba(11, 22, 32, 0.82));
+      margin: 14px 0 18px;
+    }
+
+    .scenario-card strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--pine);
+      margin-bottom: 6px;
+    }
+
+    .scenario-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: none;
+    }
+
+    .trait-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      width: 100%;
+      margin: 18px 0;
+    }
+
+    .trait-card {
+      padding: 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-ice);
+      background: rgba(12, 22, 38, 0.86);
+      text-align: left;
+    }
+
+    .trait-card b {
+      display: block;
+      font-size: 15px;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .trait-card span {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .prompt-card {
+      width: 100%;
+      max-width: 540px;
+      padding: clamp(22px, 4vw, 32px);
+      border-radius: 19px;
+      text-align: left;
+      margin: 18px auto 20px;
+      border: 1px solid rgba(125, 200, 247, 0.36);
+      background: linear-gradient(145deg, rgba(20, 38, 62, 0.92), rgba(12, 22, 38, 0.96));
+    }
+
+    .prompt-card .prompt-type {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ice);
+    }
+
+    .prompt-card.dare {
+      border-color: rgba(233, 125, 142, 0.42);
+      background: linear-gradient(145deg, rgba(52, 24, 34, 0.88), rgba(22, 16, 26, 0.95));
+    }
+
+    .prompt-card.dare .prompt-type {
+      color: var(--berry);
+    }
+
+    .prompt-card h2 {
+      font-size: clamp(22px, 3.8vw, 30px);
+      line-height: 1.28;
+      margin: 14px 0 0;
+    }
+
+    .stage-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      width: 100%;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 24px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ===== АДАПТИВ ===== */
+    @media (max-width: 900px) {
+      .setup-layout {
+        grid-template-columns: 1fr 270px;
+      }
+      .games-grid {
+        gap: 12px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app-content {
+        width: calc(100% - 32px);
+        padding-bottom: 40px;
+      }
+      .app-content.has-sticky {
+        padding-bottom: 112px;
+      }
+      .topbar {
+        margin-bottom: 18px;
+      }
+      .top-badge {
+        display: none;
+      }
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 0;
+        margin-bottom: 24px;
+      }
+      .hero-art {
+        display: none;
+      }
+      .hero .eyebrow {
+        display: none;
+      }
+      .hero h1 {
+        font-size: clamp(32px, 9.2vw, 46px);
+        margin: 4px 0 10px;
+      }
+      .hero-copy {
+        font-size: 14px;
+        margin-bottom: 16px;
+        line-height: 1.55;
+      }
+      .hero-actions .btn-line {
+        display: none;
+      }
+      .hero-actions .btn-primary {
+        width: 100%;
+      }
+      .mobile-perks {
+        display: block;
+      }
+      .section-head {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .section-head h2 {
+        font-size: 22px;
+      }
+      .games-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .game-card {
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        column-gap: 14px;
+        padding: 16px 36px 16px 14px;
+        align-content: start;
+      }
+      .game-icon {
+        grid-row: 1 / span 3;
+        margin: 0;
+      }
+      .game-card h3 {
+        font-size: 19px;
+        margin: 0 0 4px;
+      }
+      .game-card p {
+        font-size: 13px;
+        margin: 0 0 8px;
+      }
+      .game-meta {
+        grid-column: 2;
+      }
+      .setup-layout {
+        grid-template-columns: 1fr;
+      }
+      .start-box {
+        display: none;
+      }
+      .mobile-sticky-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 30;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: rgba(7, 13, 23, 0.88);
+        border-top: 1px solid rgba(186, 218, 255, 0.16);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+      }
+      .sticky-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-secondary);
+      }
+      .sticky-info strong {
+        color: var(--gold);
+      }
+      .sticky-actions {
+        display: flex;
+        gap: 8px;
+      }
+      .sticky-actions .btn {
+        flex: 1;
+        min-height: 46px;
+        padding: 10px 14px;
+      }
+      .stage-card {
+        padding: 24px 16px;
+        min-height: 310px;
+      }
+      .stage-actions .btn {
+        flex: 1 1 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .snow-toggle span {
+        display: none;
+      }
+      .snow-toggle {
+        padding: 0 10px;
+      }
+      .btn-add .add-label {
+        display: none;
+      }
+      .btn-add {
+        padding: 0 14px;
+      }
+      .choice-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .player-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .snow-layer {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    /* ===== ИКОНКИ (inline SVG для мгновенной загрузки) ===== */
+    const Icon = ({ path, size = 20, className = '' }) => (
+      <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {path}
+      </svg>
+    );
+
+    const Icons = {
+      Gamepad: (p) => <Icon {...p} path={<><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></>} />,
+      Snowflake: (p) => <Icon {...p} path={<><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></>} />,
+      ArrowRight: (p) => <Icon {...p} path={<><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></>} />,
+      ArrowLeft: (p) => <Icon {...p} path={<><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></>} />,
+      ChevronRight: (p) => <Icon {...p} path={<polyline points="9 18 15 12 9 6"/>} />,
+      Shield: (p) => <Icon {...p} path={<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>} />,
+      Lightbulb: (p) => <Icon {...p} path={<><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></>} />,
+      Flame: (p) => <Icon {...p} path={<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>} />,
+      Users: (p) => <Icon {...p} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>} />,
+      Plus: (p) => <Icon {...p} path={<><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>} />,
+      X: (p) => <Icon {...p} path={<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>} />,
+      Eye: (p) => <Icon {...p} path={<><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>} />,
+      EyeOff: (p) => <Icon {...p} path={<><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></>} />,
+      Check: (p) => <Icon {...p} path={<polyline points="20 6 9 17 4 12"/>} />,
+      RotateCcw: (p) => <Icon {...p} path={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></>} />,
+      Sparkles: (p) => <Icon {...p} path={<><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></>} />,
+      Shuffle: (p) => <Icon {...p} path={<><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></>} />,
+    };
+
+    /* ===== ДАННЫЕ ИГР (с новогодними дополнениями) ===== */
+    const locations = [
+      'Старый цирк', 'Подводная станция', 'Ночной поезд', 'Космическая станция',
+      'Свадебный банкет', 'Полярная база', 'Телестудия', 'Пиратский корабль',
+      'Секретная лаборатория', 'Горнолыжный курорт', 'Музей после закрытия', 'Островной аэропорт',
+      'Ресторан на колесах', 'Заброшенный парк',
+      // 4 зимние локации
+      'Зимняя дача', 'Каток в парке', 'Новогодний поезд', 'Резиденция Деда Мороза',
+    ];
+
+    const scenarios = [
+      { title: 'Последний бункер', text: 'После глобального отключения на Земле осталось безопасное убежище на шесть мест. Снаружи — токсичный воздух и неизвестность.' },
+      { title: 'Корабль поколений', text: 'Корабль летит к новой планете, но система жизнеобеспечения выдержит только половину экипажа. До посадки — 18 лет.' },
+      { title: 'Остров без связи', text: 'Шторм отрезал вас от мира. Запасов на месяц, вокруг дикие джунгли, а помощи ждать неоткуда.' },
+      { title: 'Город под куполом', text: 'Купол над городом треснул. Инженеры дадут ему ещё неделю — если жители успеют найти решение.' },
+      { title: 'Заснеженная станция в горах', text: 'Лавина перекрыла спуск с высокогорной станции. Впереди полярная ночь, генератор работает на последнем запасе топлива.' },
+    ];
+
+    const traitPool = [
+      ['Профессия', 'Полевой врач', 'Архивариус', 'Инженер по лифтам', 'Шеф-повар', 'Метеоролог', 'Учитель физики', 'Кинолог', 'Геолог', 'Радиоведущий', 'Плотник', 'Микробиолог', 'Сапёр'],
+      ['Здоровье', 'Отличное', 'Аллергия на пыльцу', 'Не различает цвета', 'Сломана левая рука', 'Отличный слух', 'Мигрень раз в неделю', 'Иммунитет к яду', 'Нужны очки', 'Спортивная форма'],
+      ['Предмет', 'Набор семян', 'Солнечная батарея', 'Аптечка', 'Пачка комиксов', 'Складной нож', 'Портативная рация', 'Семейный фотоальбом', 'Фильтр для воды', 'Ящик инструментов', 'Тёплый спальник'],
+      ['Факт', 'Знает азбуку Морзе', 'Никогда не плавал', 'Вырастил лимонное дерево', 'Говорит на трёх языках', 'Собрал радиоприёмник', 'Боится темноты', 'Дважды был в экспедиции', 'Помнит все дни рождения', 'Умеет чинить обувь', 'Выиграл шахматный турнир'],
+    ];
+
+    const truthDeck = [
+      'Какую свою привычку ты обычно скрываешь от новых знакомых?',
+      'Какой комплимент ты помнишь до сих пор?',
+      'Что самое нелепое ты искал в интернете?',
+      'Кому из присутствующих ты доверил бы секрет?',
+      'Какой поступок ты откладываешь уже слишком долго?',
+      'Что ты делал, чтобы понравиться кому-то?',
+      'Какой самый странный сон ты запомнил?',
+      'Какое мнение ты изменил за последний год?',
+      'Какую песню ты знаешь наизусть, хотя стыдно признаться?',
+      'Какой у тебя самый бесполезный талант?',
+      'Когда ты в последний раз притворялся, что понял шутку?',
+      'Что ты бы сделал, если бы на день стал невидимым?',
+      'Кто здесь лучше всех умеет хранить секреты?',
+      'Какой момент из школы ты бы переписал?',
+      'Что ты однажды купил и ни разу не использовал?',
+      'Какой фильм или сериал ты пересматривал больше трёх раз?',
+      'Чего ты боишься, хотя это кажется нелогичным?',
+      'Какую маленькую ложь ты говоришь чаще всего?',
+      'С кем из компании ты бы отправился в путешествие без плана?',
+      'Какое сообщение ты набирал, но так и не отправил?',
+      'Какой твой самый импульсивный поступок?',
+      'Что бы ты попробовал, если бы никто не осудил?',
+      'Какое прозвище тебе давали и почему?',
+      'Какую вещь ты никогда не одолжишь?',
+      'Что у тебя получается лучше, чем думают остальные?',
+      'Какой совет ты бы дал себе пятилетней давности?',
+      'Что ты коллекционировал в детстве?',
+      'Какой самый смешной повод для ссоры у тебя был?',
+      // 4 новогодних вопроса
+      'Какой самый странный или неожиданный подарок ты получал на Новый год?',
+      'Какое новогоднее обещание ты нарушал быстрее всего?',
+      'С кем из присутствующих ты бы встретил Новый год в горах без связи?',
+      'Какое главное событие уходящего года ты бы точно хотел повторить?',
+    ];
+
+    const dareDeck = [
+      'Изобрази ведущего новостей, который сообщает о пропаже последней пиццы.',
+      'Скажи каждому в компании по одному точному комплименту.',
+      'Покажи пантомимой животное — пусть остальные угадают.',
+      'Придумай рекламный слоган для предмета справа от тебя.',
+      'Спой припев любой песни голосом оперного певца.',
+      'Расскажи историю о своём дне как спортивный комментатор.',
+      'Покажи свою лучшую победную позу и замри на пять секунд.',
+      'Изобрази телефон с 1% заряда, который пытается быть оптимистом.',
+      'Произнеси скороговорку три раза, не ускоряясь.',
+      'Придумай новое рукопожатие с игроком напротив.',
+      'Сделай трейлер к фильму о том, как ты сегодня проснулся.',
+      'Пять секунд танцуй так, будто музыка звучит только для тебя.',
+      'Назови три вещи, которые спас бы из кухни, если бы там была вода.',
+      'Расскажи анекдот с максимально серьёзным лицом.',
+      'Изобрази знаменитость, не называя её.',
+      'Проведи мини-экскурсию по комнате как музейный гид.',
+      'Придумай каждому здесь титул для королевского двора.',
+      'Поздоровайся с соседом так, будто не видел его сто лет.',
+      'Скажи фразу «я всё контролирую» с тремя разными эмоциями.',
+      'Опиши свой любимый перекус так, будто это дорогой ресторан.',
+      'Покажи замедленную сцену победы в невидимом спорте.',
+      'Сочини короткий гимн вашей компании на две строки.',
+      'Изобрази робота, который впервые пробует лимон.',
+      'Покажи, как ты выглядишь, когда пытаешься не засмеяться.',
+      'Придумай название реалити-шоу про эту компанию.',
+      'Скажи алфавит задом наперёд настолько далеко, насколько сможешь.',
+      'Пусть компания выберет слово — вставь его в драматичную речь.',
+      'Сделай вид, что пол сейчас очень горячий, пять шагов.',
+      // 4 новогодних задания
+      'Произнеси торжественный новогодний тост в честь самого необычного предмета в комнате.',
+      'Спой первую строчку «В лесу родилась ёлочка» так, будто это рок-баллада.',
+      'Придумай и загадай желание для всей компании на 2027 год в рифму.',
+      'Изобрази оленя, который застрял в дымоходе и пытается объясниться с Сантой.',
+    ];
+
+    const GAMES = [
+      {
+        id: 'spy',
+        name: 'Шпион',
+        desc: 'Один из вас не знает, где вы. Вычислите чужака, пока он не раскусил вашу локацию.',
+        meta: `3–12 игроков · 10 мин · ${locations.length} локаций`,
+        icon: Icons.Shield,
+      },
+      {
+        id: 'bunker',
+        name: 'Бункер',
+        desc: 'Мир закончился. Места мало. Докажите, что именно ваши навыки нужны человечеству.',
+        meta: `3–12 игроков · 15 мин · ${scenarios.length} сценариев`,
+        icon: Icons.Lightbulb,
+      },
+      {
+        id: 'truth',
+        name: 'Правда или действие',
+        desc: 'Никаких «ну давай потом». Короткие вопросы, смелые задания и право на пропуск без объяснений.',
+        meta: `2–12 игроков · без таймера · ${truthDeck.length + dareDeck.length} карты`,
+        icon: Icons.Flame,
+      },
+    ];
+
+    function plural(count, one, few, many) {
+      const d = count % 10, h = count % 100;
+      if (d === 1 && h !== 11) return one;
+      return d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
+    }
+
+    function shuffled(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function readPlayers() {
+      try {
+        const saved = localStorage.getItem('partybox.players');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed.filter((n) => typeof n === 'string').slice(0, 12);
+        }
+      } catch {}
+      return [];
+    }
+
+    function Snowfall({ enabled }) {
+      const flakes = useMemo(() => (
+        Array.from({ length: 22 }, (_, i) => ({
+          id: i,
+          left: (i * 4.7 + (i % 3) * 1.4) % 98,
+          size: 2.5 + (i % 4) * 1.15,
+          duration: 11 + (i % 6) * 2.6,
+          delay: -((i * 2.1) % 16),
+          drift: (i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 7),
+          opacity: 0.25 + (i % 4) * 0.14,
+        }))
+      ), []);
+
+      if (!enabled) return null;
+      return (
+        <div className="snow-layer" aria-hidden="true">
+          {flakes.map((f) => (
+            <span
+              key={f.id}
+              className="snowflake"
+              style={{
+                left: `${f.left}%`,
+                width: `${f.size}px`,
+                height: `${f.size}px`,
+                opacity: f.opacity,
+                animationDuration: `${f.duration}s`,
+                animationDelay: `${f.delay}s`,
+                '--drift': `${f.drift}px`,
+              }}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    function Garland() {
+      const colors = ['gold', 'ice', 'pine', 'berry'];
+      return (
+        <div className="garland" aria-hidden="true">
+          {Array.from({ length: 16 }, (_, i) => (
+            <span key={i} className={`bulb ${colors[i % colors.length]}`} />
+          ))}
+        </div>
+      );
+    }
+
+    function App() {
+      const [screen, setScreen] = useState('home'); // 'home' | 'setup' | 'play'
+      const [selectedGame, setSelectedGame] = useState('spy');
+      const [snowEnabled, setSnowEnabled] = useState(true);
+
+      const [players, setPlayers] = useState(readPlayers);
+      const [nameDraft, setNameDraft] = useState('');
+      const [error, setError] = useState('');
+
+      // Настройки
+      const [scenarioIndex, setScenarioIndex] = useState(0);
+      const [truthKind, setTruthKind] = useState('mix');
+
+      // Состояние Шпиона
+      const [spyOrder, setSpyOrder] = useState([]);
+      const [spyName, setSpyName] = useState('');
+      const [spyLocation, setSpyLocation] = useState('');
+      const [spyIndex, setSpyIndex] = useState(0);
+      const [spyRevealed, setSpyRevealed] = useState(false);
+      const [spyPhase, setSpyPhase] = useState('reveal');
+      const [votes, setVotes] = useState({});
+      const [voterIndex, setVoterIndex] = useState(0);
+      const [voteChoice, setVoteChoice] = useState('');
+
+      // Состояние Бункера
+      const [bunkerPlayers, setBunkerPlayers] = useState([]);
+      const [bunkerScenario, setBunkerScenario] = useState(0);
+      const [bunkerTraits, setBunkerTraits] = useState({});
+      const [bunkerAlive, setBunkerAlive] = useState([]);
+      const [bunkerRound, setBunkerRound] = useState(1);
+      const [bunkerPhase, setBunkerPhase] = useState('cards');
+      const [bunkerCardIndex, setBunkerCardIndex] = useState(0);
+      const [bunkerCardShown, setBunkerCardShown] = useState(false);
+      const [eliminateChoice, setEliminateChoice] = useState('');
+
+      // Состояние Правды или действия
+      const [truthPlayers, setTruthPlayers] = useState([]);
+      const [truthGameKind, setTruthGameKind] = useState('mix');
+      const [truthPrompt, setTruthPrompt] = useState('');
+      const [truthPromptKind, setTruthPromptKind] = useState('truth');
+      const [truthTurn, setTruthTurn] = useState(0);
+      const [turnsPlayed, setTurnsPlayed] = useState(0);
+      const [skips, setSkips] = useState(0);
+      const [truthDrawn, setTruthDrawn] = useState([]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('partybox.players', JSON.stringify(players));
+        } catch {}
+      }, [players]);
+
+      useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        setError('');
+        setSpyRevealed(false);
+        setBunkerCardShown(false);
+      }, [screen, selectedGame]);
+
+      const game = GAMES.find((g) => g.id === selectedGame);
+      const minPlayers = selectedGame === 'truth' ? 2 : 3;
+      const missing = Math.max(0, minPlayers - players.length);
+
+      const hasGame = {
+        spy: spyOrder.length > 0 && !!spyName,
+        bunker: bunkerPlayers.length > 0,
+        truth: truthPlayers.length > 0,
+      };
+
+      const resumable = selectedGame === 'spy'
+        ? hasGame.spy && spyPhase !== 'result'
+        : selectedGame === 'bunker'
+          ? hasGame.bunker && bunkerPhase !== 'result'
+          : hasGame.truth;
+
+      const openSetup = (id) => {
+        setSelectedGame(id);
+        setScreen('setup');
+      };
+
+      const pickRandomGame = () => {
+        const random = GAMES[Math.floor(Math.random() * GAMES.length)];
+        openSetup(random.id);
+      };
+
+      const scrollToGames = () => {
+        document.getElementById('games')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+
+      const addPlayer = (e) => {
+        e.preventDefault();
+        const name = nameDraft.trim();
+        if (!name) return;
+        if (players.some((p) => p.toLowerCase() === name.toLowerCase())) {
+          setError('Такое имя уже есть в списке.');
+          return;
+        }
+        if (players.length >= 12) {
+          setError('Для одной компании достаточно 12 игроков.');
+          return;
+        }
+        setPlayers((prev) => [...prev, name]);
+        setNameDraft('');
+        setError('');
+      };
+
+      const removePlayer = (name) => setPlayers((prev) => prev.filter((p) => p !== name));
+      const clearPlayers = () => { setPlayers([]); setError(''); };
+
+      const drawPrompt = (used, kind) => {
+        const pool = kind === 'truth' ? truthDeck : kind === 'dare' ? dareDeck : [...truthDeck, ...dareDeck];
+        const available = pool.filter((p) => !used.includes(p));
+        const source = available.length ? available : pool;
+        const next = source[Math.floor(Math.random() * source.length)];
+        setTruthPrompt(next);
+        setTruthPromptKind(dareDeck.includes(next) ? 'dare' : 'truth');
+        setTruthDrawn((prev) => [...prev, next]);
+      };
+
+      const startGame = () => {
+        if (players.length < minPlayers) {
+          setError(`Добавьте ещё ${missing} ${plural(missing, 'игрока', 'игрока', 'игроков')}.`);
+          return;
+        }
+        setError('');
+        if (selectedGame === 'spy') {
+          const order = shuffled(players);
+          setSpyOrder(order);
+          setSpyName(order[Math.floor(Math.random() * order.length)]);
+          setSpyLocation(locations[Math.floor(Math.random() * locations.length)]);
+          setSpyIndex(0);
+          setSpyRevealed(false);
+          setSpyPhase('reveal');
+          setVotes({});
+          setVoterIndex(0);
+          setVoteChoice('');
+        } else if (selectedGame === 'bunker') {
+          const traitMap = {};
+          const shuffledTraits = traitPool.map((pool) => shuffled(pool.slice(1)));
+          players.forEach((player, pIdx) => {
+            traitMap[player] = traitPool.map((pool, poolIdx) => `${pool[0]}: ${shuffledTraits[poolIdx][pIdx % shuffledTraits[poolIdx].length]}`);
+          });
+          setBunkerTraits(traitMap);
+          setBunkerPlayers([...players]);
+          setBunkerScenario(scenarioIndex);
+          setBunkerAlive([...players]);
+          setBunkerRound(1);
+          setBunkerPhase('cards');
+          setBunkerCardIndex(0);
+          setBunkerCardShown(false);
+          setEliminateChoice('');
+        } else {
+          setTruthPlayers([...players]);
+          setTruthGameKind(truthKind);
+          setTruthTurn(0);
+          setTurnsPlayed(0);
+          setSkips(0);
+          setTruthDrawn([]);
+          drawPrompt([], truthKind);
+        }
+        setScreen('play');
+      };
+
+      const advanceTruth = (skip) => {
+        if (skip) setSkips((c) => c + 1);
+        setTurnsPlayed((c) => c + 1);
+        setTruthTurn((t) => (t + 1) % truthPlayers.length);
+        drawPrompt(truthDrawn, truthGameKind);
+      };
+
+      const currentVoter = spyOrder[voterIndex];
+      const voteCounts = Object.values(votes).reduce((acc, target) => {
+        acc[target] = (acc[target] || 0) + 1;
+        return acc;
+      }, {});
+      const voteLeader = Object.keys(voteCounts).sort((a, b) => voteCounts[b] - voteCounts[a])[0];
+      const voteTie = !!voteLeader && Object.values(voteCounts).filter((c) => c === voteCounts[voteLeader]).length > 1;
+
+      const submitVote = () => {
+        if (!voteChoice || !currentVoter) return;
+        setVotes((prev) => ({ ...prev, [currentVoter]: voteChoice }));
+        setVoteChoice('');
+        if (voterIndex + 1 >= spyOrder.length) setSpyPhase('result');
+        else setVoterIndex((i) => i + 1);
+      };
+
+      const eliminatePlayer = () => {
+        if (!eliminateChoice) return;
+        const remaining = bunkerAlive.filter((p) => p !== eliminateChoice);
+        setBunkerAlive(remaining);
+        setEliminateChoice('');
+        if (remaining.length <= Math.max(1, Math.ceil(bunkerPlayers.length / 2)) || remaining.length <= 2) {
+          setBunkerPhase('result');
+        } else {
+          setBunkerRound((r) => r + 1);
+          setBunkerPhase('discussion');
+        }
+      };
+
+      const truthCountForKind = (k) => k === 'truth' ? truthDeck.length : k === 'dare' ? dareDeck.length : truthDeck.length + dareDeck.length;
+
+      return (
+        <div className="app-shell">
+          <Garland />
+          <Snowfall enabled={snowEnabled} />
+
+          <main className={`app-content ${screen === 'setup' ? 'has-sticky' : ''}`}>
+            {/* ШАПКА */}
+            <header className="topbar">
+              <button className="brand" onClick={() => setScreen('home')} aria-label="На главную">
+                <span className="brand-mark"><Icons.Gamepad size={20} /></span>
+                <span>partybox</span>
+              </button>
+
+              <div className="topbar-right">
+                <span className="top-badge">Без регистрации · 2–12 игроков</span>
+                <button
+                  className={`snow-toggle ${snowEnabled ? 'active' : ''}`}
+                  onClick={() => setSnowEnabled((v) => !v)}
+                  aria-pressed={snowEnabled}
+                  aria-label="Переключить снегопад"
+                >
+                  <Icons.Snowflake size={15} />
+                  <span>Снег</span>
+                </button>
+              </div>
+            </header>
+
+            {/* ЭКРАН 1: ГЛАВНАЯ */}
+            {screen === 'home' && (
+              <>
+                <section className="hero">
+                  <div>
+                    <span className="eyebrow">Новогодняя коллекция · 2027</span>
+                    <h1>
+                      Вечер без скуки —
+                      <em>прямо в браузере</em>
+                    </h1>
+                    <p className="hero-copy">
+                      «Шпион», «Бункер» и «Правда или действие» на одном телефоне. Бесплатно и без регистрации — выберите игру и начинайте за 30 секунд.
+                    </p>
+                    <div className="hero-actions">
+                      <button className="btn btn-primary" onClick={pickRandomGame}>
+                        <Icons.Shuffle size={17} /> Случайная игра <Icons.ArrowRight size={17} />
+                      </button>
+                      <button className="btn btn-line" onClick={scrollToGames}>
+                        Выбрать ниже
+                      </button>
+                    </div>
+                    <div className="mobile-perks">Бесплатно · Без скачиваний · 2–12 игроков</div>
+                  </div>
+
+                  <div className="hero-art" aria-label="Зимний билет на вечер игр">
+                    <div className="party-ticket">
+                      <div className="ticket-head">
+                        <span>Зимний билет</span>
+                        <span>2027</span>
+                      </div>
+                      <div className="ticket-big">НОВОГОДНИЙ<br />ВЕЧЕР</div>
+                      <div className="ticket-sub">Состав: вы и ваши подозрительно весёлые друзья</div>
+                      <div className="ticket-foot">
+                        <span>СЕГОДНЯ</span>
+                        <span>МЕСТО: ДИВАН</span>
+                      </div>
+                    </div>
+                    <div className="floating-note">Правила объясним по ходу</div>
+                  </div>
+                </section>
+
+                <div className="section-head" id="games">
+                  <div>
+                    <span className="eyebrow">Три хита на одном экране</span>
+                    <h2>Во что играем?</h2>
+                  </div>
+                  <span className="status-pill">
+                    <Icons.Users size={15} />
+                    {players.length > 0
+                      ? `${players.length} ${plural(players.length, 'игрок', 'игрока', 'игроков')} сохранено`
+                      : 'Имена сохранятся после ввода'}
+                  </span>
+                </div>
+
+                <section className="games-grid" aria-label="Список игр">
+                  {GAMES.map(({ id, name, desc, meta, icon: GameIcon }) => (
+                    <button key={id} className={`game-card ${id}`} onClick={() => openSetup(id)}>
+                      <Icons.ChevronRight className="game-arrow" size={19} />
+                      <span className="game-icon"><GameIcon size={22} /></span>
+                      <h3>{name}</h3>
+                      <p>{desc}</p>
+                      <div className="game-meta">{meta}</div>
+                    </button>
+                  ))}
+                </section>
+
+                <footer className="home-foot">
+                  Работает в браузере без регистрации · Приятного Нового года!
+                </footer>
+              </>
+            )}
+
+            {/* ЭКРАН 2: НАСТРОЙКА ИГРЫ */}
+            {screen === 'setup' && (
+              <>
+                <div className="page-head">
+                  <button className="icon-btn" onClick={() => setScreen('home')} aria-label="Назад">
+                    <Icons.ArrowLeft size={19} />
+                  </button>
+                  <div>
+                    <h1>{game.name}</h1>
+                    <p>{game.desc}</p>
+                  </div>
+                </div>
+
+                <div className="setup-layout">
+                  <section className="surface panel">
+                    <div className="panel-head-row">
+                      <span className="eyebrow">Шаг 1 · Соберите состав ({players.length} из 12)</span>
+                      {players.length > 0 && (
+                        <button className="clear-btn" type="button" onClick={clearPlayers}>
+                          Очистить всё
+                        </button>
+                      )}
+                    </div>
+                    <h2>Кто играет?</h2>
+                    <p className="panel-sub">
+                      Введите имена по кругу — они не уходят в сеть и останутся на телефоне для следующих раундов.
+                    </p>
+
+                    <form className="add-row" onSubmit={addPlayer}>
+                      <input
+                        className="text-input"
+                        value={nameDraft}
+                        onChange={(e) => setNameDraft(e.target.value)}
+                        placeholder="Имя игрока"
+                        maxLength={24}
+                        autoComplete="off"
+                        enterKeyHint="done"
+                        aria-label="Имя игрока"
+                      />
+                      <button
+                        className="btn btn-soft btn-add"
+                        type="submit"
+                        disabled={!nameDraft.trim()}
+                        aria-label="Добавить игрока"
+                      >
+                        <Icons.Plus size={18} />
+                        <span className="add-label">Добавить</span>
+                      </button>
+                    </form>
+
+                    {players.length > 0 ? (
+                      <div className="player-list">
+                        {players.map((p, idx) => (
+                          <div className="player-chip" key={`${p}-${idx}`}>
+                            <span>{p}</span>
+                            <button type="button" onClick={() => removePlayer(p)} aria-label={`Удалить ${p}`}>
+                              <Icons.X size={15} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="empty-players">
+                        Здесь пока тихо. Добавьте имена, чтобы начать игру.
+                      </div>
+                    )}
+
+                    {error && <p className="form-error" role="alert">{error}</p>}
+
+                    {selectedGame === 'spy' && (
+                      <div className="setting-block">
+                        <span className="eyebrow">Шаг 2 · Правила раунда</span>
+                        <h2 style={{ fontSize: 18 }}>Один шпион. Одна локация.</h2>
+                        <p className="panel-sub" style={{ marginBottom: 0 }}>
+                          Минимум 3 игрока, чтобы шпиону было среди кого прятаться. В колоде {locations.length} локаций, включая 4 зимних.
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedGame === 'bunker' && (
+                      <div className="setting-block">
+                        <span className="eyebrow">Шаг 2 · Выберите катастрофу</span>
+                        <h2 style={{ fontSize: 18 }}>Что случилось с миром?</h2>
+                        <div className="choice-row">
+                          {scenarios.map((s, idx) => (
+                            <button
+                              key={s.title}
+                              type="button"
+                              className={`choice pine ${scenarioIndex === idx ? 'active' : ''}`}
+                              onClick={() => setScenarioIndex(idx)}
+                            >
+                              {s.title}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="scenario-preview">
+                          <strong>{scenarios[scenarioIndex].title}</strong>
+                          {scenarios[scenarioIndex].text}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedGame === 'truth' && (
+                      <div className="setting-block">
+                        <span className="eyebrow">Шаг 2 · Настройте колоду</span>
+                        <h2 style={{ fontSize: 18 }}>С чего начнём?</h2>
+                        <div className="choice-row">
+                          {[
+                            { id: 'mix', label: 'Микс' },
+                            { id: 'truth', label: 'Только правда' },
+                            { id: 'dare', label: 'Только действие' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              className={`choice ${truthKind === opt.id ? 'active' : ''}`}
+                              onClick={() => setTruthKind(opt.id)}
+                            >
+                              {opt.label} ({truthCountForKind(opt.id)})
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Липкая карточка запуска (десктоп) */}
+                  <aside className={`start-box ${missing === 0 ? 'ready' : ''}`}>
+                    <span className="eyebrow">Шаг 3 · Запуск</span>
+                    <h3>{missing ? 'Ещё не все в сборе' : 'Стол накрыт!'}</h3>
+                    <p>
+                      {missing
+                        ? `Нужно ещё ${missing} ${plural(missing, 'игрока', 'игрока', 'игроков')}, чтобы начать.`
+                        : `${players.length} ${plural(players.length, 'игрок', 'игрока', 'игроков')} в списке. ${selectedGame === 'spy' ? 'Роли увидит каждый по очереди.' : selectedGame === 'bunker' ? 'Черты характера раздадутся случайно.' : 'Первая карта уже ждёт.'}`}
+                    </p>
+                    {resumable && (
+                      <button className="btn btn-soft btn-resume" onClick={() => setScreen('play')}>
+                        Продолжить раунд <Icons.ArrowRight size={17} />
+                      </button>
+                    )}
+                    <button className="btn btn-primary" disabled={missing > 0} onClick={startGame}>
+                      {resumable ? 'Начать новую игру' : 'Начать игру'} <Icons.ArrowRight size={17} />
+                    </button>
+                  </aside>
+                </div>
+
+                {/* Фиксированная нижняя панель (мобильный) */}
+                <div className="mobile-sticky-bar">
+                  <div className="sticky-info">
+                    <span>{missing ? `Нужно ещё ${missing} ${plural(missing, 'игрока', 'игрока', 'игроков')}` : 'Стол накрыт'}</span>
+                    <strong>{players.length} {plural(players.length, 'игрок', 'игрока', 'игроков')}</strong>
+                  </div>
+                  <div className="sticky-actions">
+                    {resumable && (
+                      <button className="btn btn-soft" onClick={() => setScreen('play')}>
+                        Продолжить
+                      </button>
+                    )}
+                    <button className="btn btn-primary" disabled={missing > 0} onClick={startGame}>
+                      {resumable ? 'Новая игра' : 'Начать игру'} <Icons.ArrowRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* ЭКРАН 3: ШПИОН */}
+            {screen === 'play' && selectedGame === 'spy' && (
+              <div className="game-stage">
+                <div className="page-head">
+                  <button className="icon-btn" onClick={() => setScreen('setup')} aria-label="К настройкам">
+                    <Icons.ArrowLeft size={19} />
+                  </button>
+                  <div>
+                    <h1>Шпион</h1>
+                    <p>Телефон ходит по кругу. Секреты — тоже.</p>
+                  </div>
+                </div>
+
+                <section className="surface stage-card">
+                  {spyPhase === 'reveal' && (
+                    <>
+                      <span className="step-count">Роль {spyIndex + 1} из {spyOrder.length}</span>
+                      {!spyRevealed ? (
+                        <>
+                          <h2>Передайте телефон</h2>
+                          <p>Пусть его возьмёт <strong>{spyOrder[spyIndex]}</strong>. Остальные пока не подглядывают.</p>
+                          <button className="btn btn-primary" onClick={() => setSpyRevealed(true)}>
+                            <Icons.Eye size={18} /> Посмотреть свою роль
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <div className={`secret-card ${spyOrder[spyIndex] === spyName ? 'spy-role' : ''}`}>
+                            <span className="eyebrow">Только для {spyOrder[spyIndex]}</span>
+                            <div className="role">{spyOrder[spyIndex] === spyName ? 'Вы — шпион' : spyLocation}</div>
+                            <p style={{ margin: '10px 0 0', fontSize: 14 }}>
+                              {spyOrder[spyIndex] === spyName
+                                ? 'Не выдайте себя. Попробуйте угадать место по вопросам.'
+                                : 'Запомните локацию. Найдите того, кто её не знает.'}
+                            </p>
+                          </div>
+                          <button className="btn btn-soft" onClick={() => {
+                            setSpyRevealed(false);
+                            if (spyIndex + 1 < spyOrder.length) setSpyIndex((i) => i + 1);
+                            else setSpyPhase('talk');
+                          }}>
+                            <Icons.EyeOff size={17} /> Скрыть и передать дальше
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  {spyPhase === 'talk' && (
+                    <>
+                      <span className="step-count">Раунд 2 · Обсуждение</span>
+                      <span className="game-icon icon-spy" style={{ margin: '16px 0 6px' }}><Icons.Users size={22} /></span>
+                      <h2>Убедите друг друга</h2>
+                      <p>По очереди задавайте вопросы о месте. Не называйте его вслух — шпион слушает и импровизирует.</p>
+                      <span className="status-pill"><Icons.Users size={15} /> {spyOrder.length} {plural(spyOrder.length, 'игрок', 'игрока', 'игроков')} · локация известна всем, кроме одного</span>
+                      <div className="stage-actions">
+                        <button className="btn btn-primary" onClick={() => { setSpyPhase('vote'); setVoterIndex(0); }}>
+                          Перейти к голосованию <Icons.ArrowRight size={17} />
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {spyPhase === 'vote' && (
+                    <>
+                      <span className="step-count">Голосование · {voterIndex + 1} из {spyOrder.length}</span>
+                      <h2>Кого подозреваешь?</h2>
+                      <p>Передайте телефон игроку <strong>{currentVoter}</strong>. Выберите, кто, по-вашему, шпион.</p>
+                      <div className="player-grid">
+                        {spyOrder.slice().sort((a, b) => a.localeCompare(b, 'ru')).filter((p) => p !== currentVoter).map((p) => (
+                          <button
+                            key={p}
+                            className={`player-select ${voteChoice === p ? 'selected' : ''}`}
+                            onClick={() => setVoteChoice(p)}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                      </div>
+                      <button className="btn btn-primary" disabled={!voteChoice} onClick={submitVote}>
+                        Зафиксировать голос <Icons.Check size={17} />
+                      </button>
+                    </>
+                  )}
+
+                  {spyPhase === 'result' && (
+                    <>
+                      <span className="step-count">Голосование завершено</span>
+                      <h2>Маска снята!</h2>
+                      <div className="secret-card spy-role">
+                        <span className="eyebrow">Настоящий шпион</span>
+                        <div className="role">{spyName}</div>
+                        <p style={{ margin: '8px 0 0' }}>Локация была: <strong>{spyLocation}</strong></p>
+                      </div>
+                      <p>
+                        {voteTie
+                          ? 'Голоса разделились — шпиона не вычислили.'
+                          : `${voteLeader ? `Больше всего голосов: ${voteLeader} (${voteCounts[voteLeader]}). ` : ''}${voteLeader === spyName ? 'Попали в точку!' : 'Шпиону удалось затеряться.'}`}
+                      </p>
+                      <div className="stage-actions">
+                        <button className="btn btn-primary" onClick={() => setScreen('setup')}><Icons.RotateCcw size={17} /> Ещё раунд</button>
+                        <button className="btn btn-soft" onClick={() => setScreen('home')}>На главную</button>
+                      </div>
+                    </>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* ЭКРАН 4: БУНКЕР */}
+            {screen === 'play' && selectedGame === 'bunker' && (
+              <div className="game-stage">
+                <div className="page-head">
+                  <button className="icon-btn" onClick={() => setScreen('setup')} aria-label="К настройкам">
+                    <Icons.ArrowLeft size={19} />
+                  </button>
+                  <div>
+                    <h1>Бункер</h1>
+                    <p>Убежище не резиновое. Договоритесь, кто останется.</p>
+                  </div>
+                </div>
+
+                <section className="surface stage-card">
+                  <span className="step-count">
+                    {bunkerPhase === 'result'
+                      ? 'Финал'
+                      : `Раунд ${bunkerRound} · ${bunkerPhase === 'cards' ? 'Личные карточки' : bunkerPhase === 'discussion' ? 'Обсуждение' : 'Исключение'}`}
+                  </span>
+
+                  <div className="scenario-card">
+                    <strong>{scenarios[bunkerScenario].title}</strong>
+                    <p>{scenarios[bunkerScenario].text}</p>
+                  </div>
+
+                  {bunkerPhase === 'cards' && (
+                    <>
+                      <span className="step-count">Карточка {bunkerCardIndex + 1} из {bunkerPlayers.length}</span>
+                      {!bunkerCardShown ? (
+                        <>
+                          <h2>Передайте телефон</h2>
+                          <p>Пусть его возьмёт <strong>{bunkerPlayers[bunkerCardIndex]}</strong>. Карточку увидит только этот игрок.</p>
+                          <button className="btn btn-primary" onClick={() => setBunkerCardShown(true)}>
+                            <Icons.Eye size={18} /> Посмотреть черты
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <div className="trait-grid" style={{ maxWidth: 420 }}>
+                            <article className="trait-card">
+                              <b>{bunkerPlayers[bunkerCardIndex]}</b>
+                              {bunkerTraits[bunkerPlayers[bunkerCardIndex]]?.map((t) => <span key={t}>{t}</span>)}
+                            </article>
+                          </div>
+                          <button className="btn btn-soft" onClick={() => {
+                            setBunkerCardShown(false);
+                            if (bunkerCardIndex + 1 < bunkerPlayers.length) setBunkerCardIndex((i) => i + 1);
+                            else setBunkerPhase('discussion');
+                          }}>
+                            <Icons.EyeOff size={17} /> Скрыть и передать дальше
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  {bunkerPhase === 'discussion' && (
+                    <>
+                      <h2>Кому место в бункере?</h2>
+                      <p>Обсудите, чьи навыки помогут пережить катастрофу. Затем выберите, кто покинет убежище.</p>
+                      <span className="status-pill"><Icons.Users size={15} /> Осталось {bunkerAlive.length} из {bunkerPlayers.length}</span>
+                      <div className="trait-grid">
+                        {bunkerAlive.map((p) => (
+                          <article className="trait-card" key={p}>
+                            <b>{p}</b>
+                            {bunkerTraits[p]?.map((t) => <span key={t}>{t}</span>)}
+                          </article>
+                        ))}
+                      </div>
+                      <button className="btn btn-primary" onClick={() => { setEliminateChoice(''); setBunkerPhase('eliminate'); }}>
+                        Выбрать, кто покинет бункер <Icons.ArrowRight size={17} />
+                      </button>
+                    </>
+                  )}
+
+                  {bunkerPhase === 'eliminate' && (
+                    <>
+                      <h2>Кого оставляем снаружи?</h2>
+                      <p>Решите голосованием. Исключённый игрок не возвращается в раунд.</p>
+                      <div className="player-grid">
+                        {bunkerAlive.map((p) => (
+                          <button
+                            key={p}
+                            className={`player-select ${eliminateChoice === p ? 'selected' : ''}`}
+                            onClick={() => setEliminateChoice(p)}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                      </div>
+                      <button className="btn btn-primary" disabled={!eliminateChoice} onClick={eliminatePlayer}>
+                        Исключить выбранного <Icons.X size={17} />
+                      </button>
+                    </>
+                  )}
+
+                  {bunkerPhase === 'result' && (
+                    <>
+                      <span className="game-icon icon-bunker" style={{ margin: '12px 0 4px' }}><Icons.Sparkles size={22} /></span>
+                      <h2>Вот кто переживёт это</h2>
+                      <p>Компания решила — эти люди остаются в бункере.</p>
+                      <div className="player-grid">
+                        {bunkerAlive.map((p) => (
+                          <span className="status-pill" key={p} style={{ justifyContent: 'center' }}>
+                            <Icons.Check size={15} /> {p}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="stage-actions">
+                        <button className="btn btn-primary" onClick={() => setScreen('setup')}><Icons.RotateCcw size={17} /> Новый сценарий</button>
+                        <button className="btn btn-soft" onClick={() => setScreen('home')}>На главную</button>
+                      </div>
+                    </>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* ЭКРАН 5: ПРАВДА ИЛИ ДЕЙСТВИЕ */}
+            {screen === 'play' && selectedGame === 'truth' && (
+              <div className="game-stage">
+                <div className="page-head">
+                  <button className="icon-btn" onClick={() => setScreen('setup')} aria-label="К настройкам">
+                    <Icons.ArrowLeft size={19} />
+                  </button>
+                  <div>
+                    <h1>Правда или действие</h1>
+                    <p>Честно, смело или честно пропустить.</p>
+                  </div>
+                </div>
+
+                <section className="surface stage-card">
+                  <span className="step-count">Ход {turnsPlayed + 1} · игрок {truthTurn + 1} из {truthPlayers.length}</span>
+                  <span className="status-pill" style={{ marginTop: 12 }}>
+                    <Icons.Users size={15} /> Сейчас отвечает: <strong style={{ color: '#f3f7fc' }}>{truthPlayers[truthTurn]}</strong>
+                  </span>
+
+                  <div className={`prompt-card ${truthPromptKind === 'dare' ? 'dare' : ''}`}>
+                    <span className="prompt-type">{truthPromptKind === 'dare' ? 'Действие' : 'Правда'}</span>
+                    <h2>{truthPrompt}</h2>
+                  </div>
+
+                  <p style={{ marginBottom: 12 }}>
+                    Выполнено ходов: <strong>{turnsPlayed}</strong> · Пропусков: <strong>{skips}</strong>
+                  </p>
+
+                  <div className="stage-actions">
+                    <button className="btn btn-line" onClick={() => advanceTruth(true)}>
+                      Пропустить <Icons.ArrowRight size={17} />
+                    </button>
+                    <button className="btn btn-primary" onClick={() => advanceTruth(false)}>
+                      Ответили — дальше <Icons.ArrowRight size={17} />
+                    </button>
+                  </div>
+
+                  <div className="stage-actions">
+                    <button className="btn btn-soft" onClick={() => setScreen('setup')}><Icons.RotateCcw size={16} /> Начать заново</button>
+                    <button className="btn btn-soft" onClick={() => setScreen('home')}>На главную</button>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {screen !== 'home' && (
+              <div className="footer-note">
+                Работает в браузере без регистрации · Приятного Нового года!
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
