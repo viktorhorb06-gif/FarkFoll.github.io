@@ -1,0 +1,2400 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070d17" />
+  <title>PartyBox 2027 — Новогодний 3D-куб</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070d17'/%3E%3Cpath d='M32 10L52 21.5V44.5L32 56L12 44.5V21.5L32 10Z' fill='none' stroke='%23e6b85c' stroke-width='3'/%3E%3Cpath d='M32 10V33M32 33L52 21.5M32 33L12 21.5' stroke='%23f7dfa3' stroke-width='2' stroke-opacity='0.75'/%3E%3Ccircle cx='32' cy='33' r='3.5' fill='%23e6b85c'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.3.1",
+        "react/": "https://esm.sh/react@18.3.1/",
+        "react-dom": "https://esm.sh/react-dom@18.3.1",
+        "react-dom/": "https://esm.sh/react-dom@18.3.1/",
+        "three": "https://esm.sh/three@0.169.0",
+        "three/": "https://esm.sh/three@0.169.0/",
+        "@react-three/fiber": "https://esm.sh/@react-three/fiber@8.17.10?external=react,react-dom,three"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-midnight: #070d17;
+      --bg-deep: #0b1526;
+      --gold: #e6b85c;
+      --gold-bright: #f7dfa3;
+      --gold-dim: rgba(230, 184, 92, 0.24);
+      --bunker: #34d399;
+      --spy: #38bdf8;
+      --truth: #a78bfa;
+      --glass: rgba(11, 20, 36, 0.62);
+      --border: rgba(230, 184, 92, 0.19);
+      --border-soft: rgba(255, 255, 255, 0.10);
+      --text: #f3f6fb;
+      --text-muted: rgba(217, 226, 240, 0.68);
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body, #root {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #13223b 0%, #0a1322 46%, #070d17 100%);
+      color: var(--text);
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      user-select: none;
+    }
+
+    .scene-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    .canvas-host:active {
+      cursor: grabbing;
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 46%, transparent 32%, rgba(4, 8, 15, 0.56) 100%),
+        linear-gradient(180deg, rgba(7, 13, 23, 0.38) 0%, transparent 18%, transparent 78%, rgba(7, 13, 23, 0.62) 100%);
+      z-index: 2;
+    }
+
+    .aurora-glow {
+      position: absolute;
+      inset: -15%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.44;
+      transition: background 1.2s ease, opacity 0.8s ease;
+    }
+
+    /* Top Header */
+    .hud-top {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .hud-hidden .hud-top,
+    .hud-hidden .hud-bottom,
+    .hud-hidden .hint-pill {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+
+    .hud-hidden .hud-top {
+      transform: translateY(-10px);
+    }
+
+    .hud-restore {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      right: 16px;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.92);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .hud-hidden .hud-restore {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .brand-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 15px 9px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold), 0 0 22px rgba(230, 184, 92, 0.55);
+      animation: pulseDot 2.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.82); }
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(230, 184, 92, 0.13);
+      border: 1px solid rgba(230, 184, 92, 0.25);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn-glass {
+      appearance: none;
+      border: 1px solid var(--border-soft);
+      background: var(--glass);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 8px 13px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-glass:hover {
+      background: rgba(20, 32, 54, 0.78);
+      border-color: rgba(230, 184, 92, 0.42);
+      color: var(--gold-bright);
+    }
+
+    .btn-glass:active {
+      transform: scale(0.96);
+    }
+
+    .btn-glass.active {
+      background: rgba(230, 184, 92, 0.17);
+      border-color: rgba(230, 184, 92, 0.62);
+      color: var(--gold-bright);
+      box-shadow: 0 0 18px rgba(230, 184, 92, 0.16);
+    }
+
+    .btn-glass.accent-bunker.active {
+      background: rgba(52, 211, 153, 0.17);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+    }
+
+    .btn-glass.accent-spy.active {
+      background: rgba(56, 189, 248, 0.17);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #bae6fd;
+    }
+
+    .btn-glass.accent-truth.active {
+      background: rgba(167, 139, 250, 0.18);
+      border-color: rgba(167, 139, 250, 0.62);
+      color: #ddd6fe;
+    }
+
+    .btn-gold {
+      appearance: none;
+      border: 1px solid rgba(247, 223, 163, 0.65);
+      background: linear-gradient(135deg, #f2d080 0%, #d8a645 100%);
+      color: #09101c;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 10px 20px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 8px 26px rgba(230, 184, 92, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 10px 30px rgba(230, 184, 92, 0.45);
+    }
+
+    .btn-gold:active {
+      transform: scale(0.96);
+    }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      position: fixed;
+      bottom: calc(16px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 840px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .hud-hidden .hud-bottom {
+      transform: translateX(-50%) translateY(16px);
+    }
+
+    .hint-pill {
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(7, 13, 23, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: opacity 0.6s ease;
+    }
+
+    .hint-pill.faded {
+      opacity: 0 !important;
+    }
+
+    .dock-panel {
+      pointer-events: auto;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-lg);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 16px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .dock-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(230, 184, 92, 0.72);
+      margin-right: 4px;
+      padding-left: 4px;
+    }
+
+    .dock-divider {
+      height: 1px;
+      width: 100%;
+      background: linear-gradient(90deg, transparent, rgba(230, 184, 92, 0.2), transparent);
+    }
+
+    /* Splash Intro Overlay */
+    .splash-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(12, 22, 40, 0.34) 0%, rgba(7, 13, 23, 0.74) 100%);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      opacity: 1;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+
+    .splash-backdrop.closing {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-card {
+      position: relative;
+      width: min(92vw, 430px);
+      padding: 32px 28px 24px;
+      border-radius: 26px;
+      background: rgba(8, 15, 28, 0.78);
+      border: 1px solid rgba(230, 184, 92, 0.32);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.62),
+        0 0 60px rgba(230, 184, 92, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+
+    .splash-corner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: rgba(230, 184, 92, 0.65);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .splash-corner.tl { top: 12px; left: 12px; border-width: 1.5px 0 0 1.5px; border-top-left-radius: 5px; }
+    .splash-corner.tr { top: 12px; right: 12px; border-width: 1.5px 1.5px 0 0; border-top-right-radius: 5px; }
+    .splash-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 5px; }
+    .splash-corner.br { bottom: 12px; right: 12px; border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 5px; }
+
+    .splash-eyebrow {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .splash-title {
+      margin: 0;
+      font-size: clamp(30px, 6vw, 40px);
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #fff6df 0%, #f2cf82 48%, #c99636 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .splash-subtitle {
+      margin: 10px 0 22px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .timer-ring-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 20px;
+    }
+
+    .timer-ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 68px;
+      height: 68px;
+    }
+
+    .timer-count {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .splash-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .splash-session {
+      margin-top: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      color: rgba(217, 226, 240, 0.56);
+      cursor: pointer;
+    }
+
+    .splash-session input {
+      accent-color: var(--gold);
+      cursor: pointer;
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Loading & Error state */
+    .fallback-box {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      background: #070d17;
+      color: var(--text);
+      z-index: 60;
+    }
+
+    .spinner-gold {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(230, 184, 92, 0.2);
+      border-top-color: var(--gold);
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .fallback-box h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--gold-bright);
+    }
+
+    .fallback-box p {
+      margin: 0;
+      max-width: 420px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 640px) {
+      .brand-tag { display: none; }
+      .dock-panel { padding: 9px; border-radius: 16px; }
+      .btn-glass { font-size: 11px; padding: 6.5px 10px; }
+      .dock-label { display: none; }
+      .dock-row { justify-content: center; }
+      .splash-card { padding: 26px 20px 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .brand-dot, .spinner-gold { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div class="fallback-box" id="boot-loader">
+      <div class="spinner-gold"></div>
+      <p>Загрузка 3D-сцены PartyBox…</p>
+    </div>
+  </div>
+
+  <script>
+    window.__partyboxBooted = false;
+    setTimeout(function () {
+      if (!window.__partyboxBooted) {
+        var el = document.getElementById('boot-loader');
+        if (el) {
+          el.innerHTML =
+            '<h2>Не удалось загрузить 3D-библиотеки</h2>' +
+            '<p>Для работы React Three Fiber через CDN требуется подключение к интернету и браузер с поддержкой WebGL. Проверьте сеть или откройте файл через GitHub Pages / локальный сервер.</p>';
+        }
+      }
+    }, 10000);
+  </script>
+
+  <script type="module">
+    import React, { useEffect, useMemo, useRef, useState, useCallback, Component } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import * as THREE from 'three';
+    import { Canvas, useFrame, useThree } from '@react-three/fiber';
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+    import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+    window.__partyboxBooted = true;
+    const h = React.createElement;
+
+    /* -------------------------------------------------------
+       Constants & Theme Presets (Nordic Midnight / PartyBox)
+    ------------------------------------------------------- */
+    const INTRO_DURATION = 6.0;
+    const SESSION_KEY = 'partybox_3d_intro_seen_v1';
+
+    const MOODS = {
+      champagne: {
+        id: 'champagne',
+        label: 'Шампань',
+        primary: '#e6b85c',
+        secondary: '#f7dfa3',
+        rimA: '#e6b85c',
+        rimB: '#7dd3fc',
+        keyLight: '#ffe8bd',
+        fillLight: '#7ab8f5',
+        accentLight: '#e6b85c',
+        floorColor: '#e6b85c',
+        bulbColors: ['#ffe4a0', '#e6b85c', '#fff3d6', '#bae6fd', '#f4c06d', '#fda4af'],
+        auroraBg:
+          'radial-gradient(ellipse 60% 42% at 22% 18%, rgba(230,184,92,0.16), transparent 65%), radial-gradient(ellipse 55% 40% at 78% 82%, rgba(56,189,248,0.12), transparent 68%)'
+      },
+      aurora: {
+        id: 'aurora',
+        label: 'Сияние',
+        primary: '#38bdf8',
+        secondary: '#a78bfa',
+        rimA: '#38bdf8',
+        rimB: '#a78bfa',
+        keyLight: '#d8eaff',
+        fillLight: '#b59aff',
+        accentLight: '#5ce1e6',
+        floorColor: '#38bdf8',
+        bulbColors: ['#7dd3fc', '#a78bfa', '#6ee7b7', '#f7dfa3', '#38bdf8', '#c4b5fd'],
+        auroraBg:
+          'radial-gradient(ellipse 65% 45% at 20% 22%, rgba(56,189,248,0.20), transparent 65%), radial-gradient(ellipse 60% 45% at 80% 70%, rgba(167,139,250,0.20), transparent 66%), radial-gradient(ellipse 50% 35% at 50% 10%, rgba(52,211,153,0.12), transparent 60%)'
+      },
+      bunker: {
+        id: 'bunker',
+        label: 'Бункер',
+        primary: '#34d399',
+        secondary: '#e6b85c',
+        rimA: '#34d399',
+        rimB: '#e6b85c',
+        keyLight: '#d7fce8',
+        fillLight: '#f2cf82',
+        accentLight: '#34d399',
+        floorColor: '#34d399',
+        bulbColors: ['#6ee7b7', '#34d399', '#e6b85c', '#a7f3d0', '#ffe4a0', '#10b981'],
+        auroraBg:
+          'radial-gradient(ellipse 60% 44% at 26% 74%, rgba(52,211,153,0.18), transparent 65%), radial-gradient(ellipse 55% 42% at 76% 24%, rgba(230,184,92,0.14), transparent 66%)'
+      }
+    };
+
+    const CAMERA_VIEWS = [
+      { id: 'hero', label: 'Обзор', pos: [4.1, 2.5, 4.9], btnClass: '' },
+      { id: 'front', label: 'PartyBox', pos: [0, 0.15, 5.8], btnClass: '' },
+      { id: 'bunker', label: 'Бункер', pos: [5.8, 0.15, 0.08], btnClass: 'accent-bunker' },
+      { id: 'spy', label: 'Шпион', pos: [-5.8, 0.15, 0.08], btnClass: 'accent-spy' },
+      { id: 'truth', label: 'Правда', pos: [0, 0.15, -5.8], btnClass: 'accent-truth' },
+      { id: 'top', label: '2027', pos: [0, 5.7, 1.35], btnClass: '' }
+    ];
+
+    const SNOW_LEVELS = [
+      { id: 'off', label: 'Выкл' },
+      { id: 'calm', label: 'Тихий' },
+      { id: 'storm', label: 'Метель' }
+    ];
+
+    /* -------------------------------------------------------
+       Safe SessionStorage Helpers
+    ------------------------------------------------------- */
+    function readSessionIntroSeen() {
+      try {
+        return window.sessionStorage.getItem(SESSION_KEY) === '1';
+      } catch {
+        return false;
+      }
+    }
+
+    function writeSessionIntroSeen(seen) {
+      try {
+        if (seen) window.sessionStorage.setItem(SESSION_KEY, '1');
+        else window.sessionStorage.removeItem(SESSION_KEY);
+      } catch {
+        // Ignore storage restrictions in sandboxed contexts
+      }
+    }
+
+    /* -------------------------------------------------------
+       Procedural Textures (Snowflakes, Bokeh, Floor Halo,
+       High-Res 1024×1024 PartyBox Dossier Cube Faces)
+    ------------------------------------------------------- */
+    function createSoftGlowTexture(size = 128, inner = 'rgba(255,255,255,1)', mid = 'rgba(255,255,255,0.45)') {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0.0, inner);
+      g.addColorStop(0.28, mid);
+      g.addColorStop(0.62, 'rgba(255,255,255,0.08)');
+      g.addColorStop(1.0, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSnowflakeTexture(size = 128) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const c = size / 2;
+
+      const glow = ctx.createRadialGradient(c, c, 0, c, c, c * 0.9);
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+      glow.addColorStop(0.26, 'rgba(226, 240, 255, 0.48)');
+      glow.addColorStop(0.65, 'rgba(186, 224, 255, 0.08)');
+      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.rotate((Math.PI / 3) * i);
+        ctx.lineWidth = size * 0.028;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -size * 0.37);
+        ctx.stroke();
+
+        ctx.lineWidth = size * 0.018;
+        for (const r of [0.18, 0.28]) {
+          ctx.beginPath();
+          ctx.moveTo(0, -size * r);
+          ctx.lineTo(-size * 0.085, -size * (r + 0.065));
+          ctx.moveTo(0, -size * r);
+          ctx.lineTo(size * 0.085, -size * (r + 0.065));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function drawCornerBrackets(ctx, size, pad, len, color, width = 5) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pad, pad + len);
+      ctx.lineTo(pad, pad);
+      ctx.lineTo(pad + len, pad);
+      ctx.moveTo(size - pad - len, pad);
+      ctx.lineTo(size - pad, pad);
+      ctx.lineTo(size - pad, pad + len);
+      ctx.moveTo(pad, size - pad - len);
+      ctx.lineTo(pad, size - pad);
+      ctx.lineTo(pad + len, size - pad);
+      ctx.moveTo(size - pad - len, size - pad);
+      ctx.lineTo(size - pad, size - pad);
+      ctx.lineTo(size - pad, size - pad - len);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawStarSpark(ctx, x, y, r, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const angle = (Math.PI / 4) * i;
+        const dist = i % 2 === 0 ? r : r * 0.24;
+        const px = Math.cos(angle) * dist;
+        const py = Math.sin(angle) * dist;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMinimalSnowflake(ctx, x, y, r, color, lw = 4) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.rotate((Math.PI / 3) * i);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -r);
+        ctx.moveTo(0, -r * 0.56);
+        ctx.lineTo(-r * 0.24, -r * 0.78);
+        ctx.moveTo(0, -r * 0.56);
+        ctx.lineTo(r * 0.24, -r * 0.78);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawIconBunker(ctx, cx, cy, color) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(0, 0, 108, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.arc(0, 0, 84, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI * 2) / 3 - Math.PI / 2);
+        ctx.beginPath();
+        ctx.arc(0, 0, 62, -0.5, 0.5);
+        ctx.arc(0, 0, 26, 0.5, -0.5, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawIconSpy(ctx, cx, cy, color) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, 88, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.arc(0, 0, 56, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 7;
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.rotate((Math.PI / 2) * i);
+        ctx.beginPath();
+        ctx.moveTo(0, -116);
+        ctx.lineTo(0, -68);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 42, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-25, 11);
+      ctx.lineTo(-17, -20);
+      ctx.quadraticCurveTo(0, -12, 17, -20);
+      ctx.lineTo(25, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawIconTruth(ctx, cx, cy, color) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(0, -108);
+      ctx.lineTo(108, 0);
+      ctx.lineTo(0, 108);
+      ctx.lineTo(-108, 0);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, -82);
+      ctx.lineTo(82, 0);
+      ctx.lineTo(0, 82);
+      ctx.lineTo(-82, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      drawStarSpark(ctx, 0, 0, 62, color);
+      drawStarSpark(ctx, -56, -56, 16, color);
+      drawStarSpark(ctx, 56, 56, 14, color);
+      ctx.restore();
+    }
+
+    function drawIconHero(ctx, cx, cy, gold, bright) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 5;
+      ctx.globalAlpha = 0.38;
+      ctx.beginPath();
+      ctx.arc(0, 0, 134, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      const R = 98;
+      ctx.strokeStyle = bright;
+      ctx.lineWidth = 8;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 2;
+        const x = Math.cos(a) * R;
+        const y = Math.sin(a) * R;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, R);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(-Math.PI / 6) * R, Math.sin(-Math.PI / 6) * R);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos((-5 * Math.PI) / 6) * R, Math.sin((-5 * Math.PI) / 6) * R);
+      ctx.stroke();
+
+      drawStarSpark(ctx, 0, 0, 34, bright);
+      ctx.restore();
+    }
+
+    function buildFaceMaps(spec) {
+      const S = 1024;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = S;
+      colorCanvas.height = S;
+      const ctx = colorCanvas.getContext('2d');
+
+      const emCanvas = document.createElement('canvas');
+      emCanvas.width = S;
+      emCanvas.height = S;
+      const ectx = emCanvas.getContext('2d');
+
+      const rCanvas = document.createElement('canvas');
+      rCanvas.width = S;
+      rCanvas.height = S;
+      const rctx = rCanvas.getContext('2d');
+
+      rctx.fillStyle = 'rgb(148,148,148)';
+      rctx.fillRect(0, 0, S, S);
+
+      const bg = ctx.createRadialGradient(S * 0.5, S * 0.42, 40, S * 0.5, S * 0.5, S * 0.72);
+      bg.addColorStop(0, spec.bgCenter);
+      bg.addColorStop(0.62, '#0b1423');
+      bg.addColorStop(1, '#070d17');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, S, S);
+
+      ectx.fillStyle = '#000000';
+      ectx.fillRect(0, 0, S, S);
+
+      // Subtle dossier blueprint grid
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.032)';
+      ctx.lineWidth = 2;
+      for (let p = 128; p < S; p += 128) {
+        ctx.beginPath();
+        ctx.moveTo(p, 56);
+        ctx.lineTo(p, S - 56);
+        ctx.moveTo(56, p);
+        ctx.lineTo(S - 56, p);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = spec.accentSoft;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(58, 58, S - 116, S - 116);
+
+      ectx.strokeStyle = spec.accentEmissiveSoft;
+      ectx.lineWidth = 4;
+      ectx.strokeRect(58, 58, S - 116, S - 116);
+
+      drawCornerBrackets(ctx, S, 42, 96, spec.accent, 10);
+      drawCornerBrackets(ectx, S, 42, 96, spec.accentEmissive, 10);
+      drawCornerBrackets(rctx, S, 42, 96, 'rgb(42,42,42)', 10);
+
+      const fontFamily = '"Manrope", -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ectx.textAlign = 'center';
+      ectx.textBaseline = 'middle';
+      rctx.textAlign = 'center';
+      rctx.textBaseline = 'middle';
+
+      ctx.font = `700 28px ${fontFamily}`;
+      ctx.fillStyle = spec.eyebrowColor;
+      ctx.fillText(spec.eyebrow, S / 2, 132);
+
+      drawMinimalSnowflake(ctx, 136, 136, 20, spec.accentSoft, 3);
+      drawMinimalSnowflake(ctx, S - 136, 136, 20, spec.accentSoft, 3);
+      drawMinimalSnowflake(ctx, 136, S - 136, 18, spec.accentSoft, 3);
+      drawMinimalSnowflake(ctx, S - 136, S - 136, 18, spec.accentSoft, 3);
+
+      drawMinimalSnowflake(ectx, 136, 136, 20, spec.accentEmissiveSoft, 3);
+      drawMinimalSnowflake(ectx, S - 136, 136, 20, spec.accentEmissiveSoft, 3);
+
+      spec.drawIcon(ctx, S / 2, 412, spec.accent, '#fff5dc');
+      spec.drawIcon(ectx, S / 2, 412, spec.accentEmissive, spec.accentEmissive);
+      spec.drawIcon(rctx, S / 2, 412, 'rgb(46,46,46)', 'rgb(30,30,30)');
+
+      ctx.font = `800 ${spec.titleSize || 106}px ${fontFamily}`;
+      ctx.fillStyle = spec.titleColor;
+      ctx.fillText(spec.title, S / 2, 686);
+
+      ectx.font = `800 ${spec.titleSize || 106}px ${fontFamily}`;
+      ectx.fillStyle = spec.accentEmissive;
+      ectx.fillText(spec.title, S / 2, 686);
+
+      rctx.font = `800 ${spec.titleSize || 106}px ${fontFamily}`;
+      rctx.fillStyle = 'rgb(38,38,38)';
+      rctx.fillText(spec.title, S / 2, 686);
+
+      ctx.strokeStyle = spec.accentSoft;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(220, 772);
+      ctx.lineTo(S / 2 - 44, 772);
+      ctx.moveTo(S / 2 + 44, 772);
+      ctx.lineTo(S - 220, 772);
+      ctx.stroke();
+      drawStarSpark(ctx, S / 2, 772, 18, spec.accent);
+      drawStarSpark(ectx, S / 2, 772, 18, spec.accentEmissive);
+
+      ctx.font = `600 32px ${fontFamily}`;
+      ctx.fillStyle = 'rgba(232, 238, 248, 0.80)';
+      ctx.fillText(spec.subtitle, S / 2, 836);
+
+      ctx.font = `700 24px ${fontFamily}`;
+      ctx.fillStyle = spec.eyebrowColor;
+      ctx.fillText(spec.footer, S / 2, 912);
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+
+      const emissiveMap = new THREE.CanvasTexture(emCanvas);
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      emissiveMap.anisotropy = 4;
+
+      const roughnessMap = new THREE.CanvasTexture(rCanvas);
+      roughnessMap.anisotropy = 4;
+
+      return { map, emissiveMap, roughnessMap };
+    }
+
+    const FACE_D = 1.076;
+    const FACE_SPECS = [
+      {
+        key: 'front',
+        pos: [0, 0, FACE_D],
+        rot: [0, 0, 0],
+        eyebrow: 'DOSSIER · COLLECTION 01',
+        eyebrowColor: 'rgba(230, 184, 92, 0.85)',
+        title: 'PARTYBOX',
+        titleSize: 112,
+        titleColor: '#f7dfa3',
+        subtitle: 'ПРАЗДНИЧНОЕ ИЗДАНИЕ',
+        footer: '★  2027  ·  WINTER EDITION  ★',
+        accent: '#e6b85c',
+        accentSoft: 'rgba(230, 184, 92, 0.36)',
+        accentEmissive: '#ffd580',
+        accentEmissiveSoft: '#4d3a15',
+        bgCenter: '#182438',
+        drawIcon: (ctx, x, y, c, b) => drawIconHero(ctx, x, y, c, b)
+      },
+      {
+        key: 'back',
+        pos: [0, 0, -FACE_D],
+        rot: [0, Math.PI, 0],
+        eyebrow: 'РЕЖИМ · ВЫЗОВ',
+        eyebrowColor: 'rgba(167, 139, 250, 0.88)',
+        title: 'ПРАВДА',
+        titleSize: 116,
+        titleColor: '#ddd6fe',
+        subtitle: 'ИЛИ ДЕЙСТВИЕ',
+        footer: 'DOSSIER № 03  ·  PARTYBOX',
+        accent: '#a78bfa',
+        accentSoft: 'rgba(167, 139, 250, 0.38)',
+        accentEmissive: '#b89cff',
+        accentEmissiveSoft: '#302359',
+        bgCenter: '#1e1938',
+        drawIcon: (ctx, x, y, c) => drawIconTruth(ctx, x, y, c)
+      },
+      {
+        key: 'right',
+        pos: [FACE_D, 0, 0],
+        rot: [0, Math.PI / 2, 0],
+        eyebrow: 'РЕЖИМ · ВЫЖИВАНИЕ',
+        eyebrowColor: 'rgba(52, 211, 153, 0.88)',
+        title: 'БУНКЕР',
+        titleSize: 116,
+        titleColor: '#a7f3d0',
+        subtitle: 'КАРТЫ УГРОЗ И СУДЬБЫ',
+        footer: 'DOSSIER № 01  ·  PARTYBOX',
+        accent: '#34d399',
+        accentSoft: 'rgba(52, 211, 153, 0.38)',
+        accentEmissive: '#4ef2b6',
+        accentEmissiveSoft: '#114231',
+        bgCenter: '#0f2726',
+        drawIcon: (ctx, x, y, c) => drawIconBunker(ctx, x, y, c)
+      },
+      {
+        key: 'left',
+        pos: [-FACE_D, 0, 0],
+        rot: [0, -Math.PI / 2, 0],
+        eyebrow: 'РЕЖИМ · ДЕДУКЦИЯ',
+        eyebrowColor: 'rgba(56, 189, 248, 0.88)',
+        title: 'ШПИОН',
+        titleSize: 118,
+        titleColor: '#bae6fd',
+        subtitle: 'ВЫЧИСЛИ АГЕНТА СРЕДИ СВОИХ',
+        footer: 'DOSSIER № 02  ·  PARTYBOX',
+        accent: '#38bdf8',
+        accentSoft: 'rgba(56, 189, 248, 0.38)',
+        accentEmissive: '#6ad2ff',
+        accentEmissiveSoft: '#10364c',
+        bgCenter: '#0f2338',
+        drawIcon: (ctx, x, y, c) => drawIconSpy(ctx, x, y, c)
+      },
+      {
+        key: 'top',
+        pos: [0, FACE_D, 0],
+        rot: [-Math.PI / 2, 0, 0],
+        eyebrow: 'С НОВЫМ ГОДОМ',
+        eyebrowColor: 'rgba(247, 223, 163, 0.90)',
+        title: '2027',
+        titleSize: 164,
+        titleColor: '#fff2cf',
+        subtitle: 'HAPPY NEW YEAR',
+        footer: '★  PARTYBOX SPECIAL  ★',
+        accent: '#e6b85c',
+        accentSoft: 'rgba(247, 223, 163, 0.42)',
+        accentEmissive: '#ffdf8c',
+        accentEmissiveSoft: '#594218',
+        bgCenter: '#20263b',
+        drawIcon: (ctx, x, y, c) => drawMinimalSnowflake(ctx, x, y, 108, c, 9)
+      },
+      {
+        key: 'bottom',
+        pos: [0, -FACE_D, 0],
+        rot: [Math.PI / 2, 0, 0],
+        eyebrow: 'NORDIC MIDNIGHT',
+        eyebrowColor: 'rgba(230, 184, 92, 0.78)',
+        title: 'EDITION',
+        titleSize: 108,
+        titleColor: '#e6b85c',
+        subtitle: 'ЗИМНЯЯ КОЛЛЕКЦИЯ',
+        footer: 'PARTYBOX · 3D ARTIFACT',
+        accent: '#e6b85c',
+        accentSoft: 'rgba(230, 184, 92, 0.30)',
+        accentEmissive: '#d6a449',
+        accentEmissiveSoft: '#3c2d12',
+        bgCenter: '#131d2f',
+        drawIcon: (ctx, x, y, c) => {
+          drawStarSpark(ctx, x, y, 96, c);
+          drawMinimalSnowflake(ctx, x, y, 118, c, 4);
+        }
+      }
+    ];
+
+    /* -------------------------------------------------------
+       Custom GLSL Fresnel Glow Halo Component
+    ------------------------------------------------------- */
+    function GlowAura({ colorA, colorB, intensity = 1.0 }) {
+      const matRef = useRef(null);
+
+      const uniforms = useMemo(
+        () => ({
+          uTime: { value: 0 },
+          uColorA: { value: new THREE.Color(colorA) },
+          uColorB: { value: new THREE.Color(colorB) },
+          uIntensity: { value: intensity }
+        }),
+        []
+      );
+
+      useFrame((_, delta) => {
+        if (!matRef.current) return;
+        const dt = Math.min(delta, 0.05);
+        matRef.current.uniforms.uTime.value += dt;
+        matRef.current.uniforms.uColorA.value.lerp(new THREE.Color(colorA), dt * 3.0);
+        matRef.current.uniforms.uColorB.value.lerp(new THREE.Color(colorB), dt * 3.0);
+        matRef.current.uniforms.uIntensity.value = THREE.MathUtils.lerp(
+          matRef.current.uniforms.uIntensity.value,
+          intensity,
+          dt * 3.0
+        );
+      });
+
+      const vertexShader = `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `;
+
+      const fragmentShader = `
+        uniform float uTime;
+        uniform vec3 uColorA;
+        uniform vec3 uColorB;
+        uniform float uIntensity;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float ndotv = max(dot(normalize(vNormal), normalize(vViewDir)), 0.0);
+          float fresnel = pow(1.0 - ndotv, 2.8);
+          float pulse = 0.85 + 0.15 * sin(uTime * 1.45);
+          float mixVal = 0.5 + 0.5 * sin(uTime * 0.6 + vNormal.y * 2.2);
+          vec3 col = mix(uColorA, uColorB, mixVal);
+          float alpha = fresnel * 0.50 * pulse * uIntensity;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
+      return h(
+        'mesh',
+        { scale: 2.38 },
+        h('sphereGeometry', { args: [1, 40, 40] }),
+        h('shaderMaterial', {
+          ref: matRef,
+          uniforms,
+          vertexShader,
+          fragmentShader,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+    }
+
+    /* -------------------------------------------------------
+       Procedural PBR Environment (RoomEnvironment via PMREM)
+    ------------------------------------------------------- */
+    function ProceduralEnv() {
+      const { gl, scene } = useThree();
+      useEffect(() => {
+        const pmrem = new THREE.PMREMGenerator(gl);
+        pmrem.compileEquirectangularShader();
+        const envScene = new RoomEnvironment();
+        const envRT = pmrem.fromScene(envScene, 0.04);
+        scene.environment = envRT.texture;
+        if ('environmentIntensity' in scene) {
+          scene.environmentIntensity = 0.65;
+        }
+        return () => {
+          scene.environment = null;
+          envRT.dispose();
+          if (envScene.dispose) envScene.dispose();
+          pmrem.dispose();
+        };
+      }, [gl, scene]);
+      return null;
+    }
+
+    /* -------------------------------------------------------
+       3D Snowfall & Sparkling Bokeh Particles (setDrawRange)
+    ------------------------------------------------------- */
+    function Snowfall({ level = 'storm', paused = false, mood }) {
+      const fineGeoRef = useRef(null);
+      const crystalGeoRef = useRef(null);
+      const emberGeoRef = useRef(null);
+
+      const fineCount = 950;
+      const crystalCount = 135;
+      const emberCount = 110;
+
+      const glowTex = useMemo(() => createSoftGlowTexture(64), []);
+      const flakeTex = useMemo(() => createSnowflakeTexture(128), []);
+
+      useEffect(() => {
+        return () => {
+          glowTex.dispose();
+          flakeTex.dispose();
+        };
+      }, [glowTex, flakeTex]);
+
+      const fineData = useMemo(() => {
+        const positions = new Float32Array(fineCount * 3);
+        const speeds = new Float32Array(fineCount);
+        const phases = new Float32Array(fineCount);
+        for (let i = 0; i < fineCount; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 24;
+          positions[i * 3 + 1] = (Math.random() - 0.5) * 16;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 22;
+          speeds[i] = 0.55 + Math.random() * 1.15;
+          phases[i] = Math.random() * Math.PI * 2;
+        }
+        return { positions, speeds, phases };
+      }, []);
+
+      const crystalData = useMemo(() => {
+        const positions = new Float32Array(crystalCount * 3);
+        const speeds = new Float32Array(crystalCount);
+        const phases = new Float32Array(crystalCount);
+        for (let i = 0; i < crystalCount; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 18;
+          positions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 16;
+          speeds[i] = 0.35 + Math.random() * 0.68;
+          phases[i] = Math.random() * Math.PI * 2;
+        }
+        return { positions, speeds, phases };
+      }, []);
+
+      const emberData = useMemo(() => {
+        const positions = new Float32Array(emberCount * 3);
+        const speeds = new Float32Array(emberCount);
+        const phases = new Float32Array(emberCount);
+        for (let i = 0; i < emberCount; i++) {
+          const r = 2.0 + Math.random() * 4.8;
+          const a = Math.random() * Math.PI * 2;
+          positions[i * 3] = Math.cos(a) * r;
+          positions[i * 3 + 1] = (Math.random() - 0.5) * 7.5;
+          positions[i * 3 + 2] = Math.sin(a) * r;
+          speeds[i] = 0.14 + Math.random() * 0.34;
+          phases[i] = Math.random() * Math.PI * 2;
+        }
+        return { positions, speeds, phases };
+      }, []);
+
+      useEffect(() => {
+        const ratio = level === 'off' ? 0 : level === 'calm' ? 0.55 : 1.0;
+        if (fineGeoRef.current) {
+          fineGeoRef.current.setDrawRange(0, Math.floor(fineCount * ratio));
+        }
+        if (crystalGeoRef.current) {
+          crystalGeoRef.current.setDrawRange(0, Math.floor(crystalCount * ratio));
+        }
+      }, [level]);
+
+      useFrame((state, delta) => {
+        const dt = paused ? 0 : Math.min(delta, 0.05);
+        if (dt <= 0) return;
+        const t = state.clock.elapsedTime;
+        const speedScale = level === 'calm' ? 0.62 : 1.12;
+
+        if (level !== 'off' && fineGeoRef.current) {
+          const attr = fineGeoRef.current.attributes.position;
+          const arr = attr.array;
+          for (let i = 0; i < fineCount; i++) {
+            const idx = i * 3;
+            arr[idx + 1] -= fineData.speeds[i] * dt * speedScale;
+            arr[idx] += Math.sin(t * 0.48 + fineData.phases[i]) * dt * 0.28 * speedScale;
+            arr[idx + 2] += Math.cos(t * 0.36 + fineData.phases[i]) * dt * 0.18 * speedScale;
+            if (arr[idx + 1] < -8.0) {
+              arr[idx + 1] = 8.0;
+              arr[idx] = (Math.random() - 0.5) * 24;
+              arr[idx + 2] = (Math.random() - 0.5) * 22;
+            }
+          }
+          attr.needsUpdate = true;
+        }
+
+        if (level !== 'off' && crystalGeoRef.current) {
+          const attr = crystalGeoRef.current.attributes.position;
+          const arr = attr.array;
+          for (let i = 0; i < crystalCount; i++) {
+            const idx = i * 3;
+            arr[idx + 1] -= crystalData.speeds[i] * dt * speedScale;
+            arr[idx] += Math.sin(t * 0.65 + crystalData.phases[i]) * dt * 0.38;
+            if (arr[idx + 1] < -7.0) {
+              arr[idx + 1] = 7.0;
+              arr[idx] = (Math.random() - 0.5) * 18;
+              arr[idx + 2] = (Math.random() - 0.5) * 16;
+            }
+          }
+          attr.needsUpdate = true;
+        }
+
+        if (emberGeoRef.current) {
+          const attr = emberGeoRef.current.attributes.position;
+          const arr = attr.array;
+          for (let i = 0; i < emberCount; i++) {
+            const idx = i * 3;
+            arr[idx + 1] += emberData.speeds[i] * dt;
+            arr[idx] += Math.cos(t * 0.55 + emberData.phases[i]) * dt * 0.14;
+            arr[idx + 2] += Math.sin(t * 0.5 + emberData.phases[i]) * dt * 0.14;
+            if (arr[idx + 1] > 4.0) arr[idx + 1] = -3.8;
+          }
+          attr.needsUpdate = true;
+        }
+      });
+
+      return h(
+        'group',
+        null,
+        h(
+          'points',
+          { visible: level !== 'off', frustumCulled: false },
+          h(
+            'bufferGeometry',
+            { ref: fineGeoRef },
+            h('bufferAttribute', {
+              attach: 'attributes-position',
+              args: [fineData.positions, 3]
+            })
+          ),
+          h('pointsMaterial', {
+            map: glowTex,
+            color: '#e8f3ff',
+            size: 0.13,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: level === 'calm' ? 0.62 : 0.86,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          })
+        ),
+        h(
+          'points',
+          { visible: level !== 'off', frustumCulled: false },
+          h(
+            'bufferGeometry',
+            { ref: crystalGeoRef },
+            h('bufferAttribute', {
+              attach: 'attributes-position',
+              args: [crystalData.positions, 3]
+            })
+          ),
+          h('pointsMaterial', {
+            map: flakeTex,
+            color: '#f4f9ff',
+            size: 0.34,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: level === 'calm' ? 0.72 : 0.92,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          })
+        ),
+        h(
+          'points',
+          { frustumCulled: false },
+          h(
+            'bufferGeometry',
+            { ref: emberGeoRef },
+            h('bufferAttribute', {
+              attach: 'attributes-position',
+              args: [emberData.positions, 3]
+            })
+          ),
+          h('pointsMaterial', {
+            map: glowTex,
+            color: mood.secondary,
+            size: 0.16,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.66,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          })
+        )
+      );
+    }
+
+    /* -------------------------------------------------------
+       Instanced Festive Garland Fairy Lights on Wavy Wires
+    ------------------------------------------------------- */
+    function FestiveGarland({ mood, enabled = true, paused = false }) {
+      const groupRef = useRef(null);
+      const meshRef = useRef(null);
+      const bulbsPerWire = 24;
+      const totalBulbs = bulbsPerWire * 2;
+
+      const dummy = useMemo(() => new THREE.Object3D(), []);
+
+      const { wireGeo1, wireGeo2, bulbPositions } = useMemo(() => {
+        const buildWaveCurve = (radius, amp, freq, phaseOffset) => {
+          const pts = [];
+          const steps = 96;
+          for (let i = 0; i < steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            pts.push(
+              new THREE.Vector3(
+                Math.cos(a) * radius,
+                Math.sin(a * freq + phaseOffset) * amp,
+                Math.sin(a) * radius
+              )
+            );
+          }
+          return new THREE.CatmullRomCurve3(pts, true);
+        };
+
+        const c1 = buildWaveCurve(2.22, 0.38, 4, 0);
+        const c2 = buildWaveCurve(2.50, 0.34, 3, Math.PI / 2);
+
+        const g1 = new THREE.TubeGeometry(c1, 112, 0.009, 6, true);
+        const g2 = new THREE.TubeGeometry(c2, 112, 0.008, 6, true);
+
+        const posList = [];
+        for (let i = 0; i < bulbsPerWire; i++) {
+          const p = c1.getPointAt(i / bulbsPerWire);
+          posList.push({ pos: p, phase: Math.random() * Math.PI * 2 });
+        }
+        for (let i = 0; i < bulbsPerWire; i++) {
+          const p = c2.getPointAt(i / bulbsPerWire);
+          posList.push({ pos: p, phase: Math.random() * Math.PI * 2 });
+        }
+
+        return { wireGeo1: g1, wireGeo2: g2, bulbPositions: posList };
+      }, []);
+
+      const bulbGeo = useMemo(() => new THREE.SphereGeometry(0.052, 10, 10), []);
+      const bulbMat = useMemo(
+        () =>
+          new THREE.MeshBasicMaterial({
+            color: '#ffffff',
+            toneMapped: false
+          }),
+        []
+      );
+
+      useEffect(() => {
+        return () => {
+          wireGeo1.dispose();
+          wireGeo2.dispose();
+          bulbGeo.dispose();
+          bulbMat.dispose();
+        };
+      }, [wireGeo1, wireGeo2, bulbGeo, bulbMat]);
+
+      useEffect(() => {
+        if (!meshRef.current) return;
+        const c = new THREE.Color();
+        for (let i = 0; i < totalBulbs; i++) {
+          c.set(mood.bulbColors[i % mood.bulbColors.length]);
+          meshRef.current.setColorAt(i, c);
+        }
+        if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
+      }, [mood, enabled]);
+
+      useFrame((state, delta) => {
+        if (!enabled || !meshRef.current || !groupRef.current) return;
+        const dt = paused ? 0 : Math.min(delta, 0.05);
+        groupRef.current.rotation.y += dt * 0.18;
+        const t = state.clock.elapsedTime;
+        for (let i = 0; i < totalBulbs; i++) {
+          const item = bulbPositions[i];
+          const twinkle = 0.65 + 0.52 * Math.sin(t * 3.1 + item.phase);
+          dummy.position.copy(item.pos);
+          dummy.scale.setScalar(twinkle);
+          dummy.updateMatrix();
+          meshRef.current.setMatrixAt(i, dummy.matrix);
+        }
+        meshRef.current.instanceMatrix.needsUpdate = true;
+      });
+
+      if (!enabled) return null;
+
+      return h(
+        'group',
+        { ref: groupRef, rotation: [0.34, 0, -0.26] },
+        h(
+          'mesh',
+          { geometry: wireGeo1 },
+          h('meshStandardMaterial', {
+            color: mood.primary,
+            emissive: mood.primary,
+            emissiveIntensity: 0.55,
+            metalness: 0.9,
+            roughness: 0.25,
+            transparent: true,
+            opacity: 0.58
+          })
+        ),
+        h(
+          'mesh',
+          { geometry: wireGeo2 },
+          h('meshStandardMaterial', {
+            color: mood.secondary,
+            emissive: mood.secondary,
+            emissiveIntensity: 0.45,
+            metalness: 0.85,
+            roughness: 0.28,
+            transparent: true,
+            opacity: 0.45
+          })
+        ),
+        h('instancedMesh', {
+          ref: meshRef,
+          args: [bulbGeo, bulbMat, totalBulbs],
+          frustumCulled: false
+        })
+      );
+    }
+
+    /* -------------------------------------------------------
+       Click Spark Burst (InstancedMesh, zero-GC)
+    ------------------------------------------------------- */
+    function SparkBurst({ trigger, mood }) {
+      const meshRef = useRef(null);
+      const count = 64;
+      const lifeRef = useRef(0);
+      const dummy = useMemo(() => new THREE.Object3D(), []);
+      const velocities = useMemo(() => {
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const speed = 2.6 + Math.random() * 4.4;
+          arr.push(
+            new THREE.Vector3(
+              Math.sin(phi) * Math.cos(theta) * speed,
+              Math.cos(phi) * speed + 0.6,
+              Math.sin(phi) * Math.sin(theta) * speed
+            )
+          );
+        }
+        return arr;
+      }, []);
+      const geo = useMemo(() => new THREE.OctahedronGeometry(0.055, 0), []);
+      const mat = useMemo(
+        () => new THREE.MeshBasicMaterial({ color: mood.secondary, toneMapped: false, transparent: true }),
+        []
+      );
+
+      useEffect(() => {
+        mat.color.set(mood.secondary);
+      }, [mood, mat]);
+
+      useEffect(() => {
+        return () => {
+          geo.dispose();
+          mat.dispose();
+        };
+      }, [geo, mat]);
+
+      useEffect(() => {
+        if (trigger > 0) {
+          lifeRef.current = 1.0;
+        }
+      }, [trigger]);
+
+      useFrame((_, delta) => {
+        if (!meshRef.current) return;
+        const life = lifeRef.current;
+        if (life <= 0.001) {
+          meshRef.current.visible = false;
+          return;
+        }
+        meshRef.current.visible = true;
+        const dt = Math.min(delta, 0.05);
+        lifeRef.current = Math.max(0, life - dt * 0.88);
+        const progress = 1.0 - lifeRef.current;
+        const ease = 1.0 - Math.pow(1.0 - progress, 2.2);
+        mat.opacity = Math.max(0, lifeRef.current);
+
+        for (let i = 0; i < count; i++) {
+          const v = velocities[i];
+          dummy.position.set(
+            v.x * ease * 0.95,
+            v.y * ease * 0.95 - progress * progress * 1.4,
+            v.z * ease * 0.95
+          );
+          dummy.rotation.set(progress * 6 + i, progress * 4 + i, 0);
+          dummy.scale.setScalar(Math.max(0.01, lifeRef.current * (0.7 + (i % 3) * 0.35)));
+          dummy.updateMatrix();
+          meshRef.current.setMatrixAt(i, dummy.matrix);
+        }
+        meshRef.current.instanceMatrix.needsUpdate = true;
+      });
+
+      return h('instancedMesh', {
+        ref: meshRef,
+        args: [geo, mat, count],
+        visible: false,
+        frustumCulled: false
+      });
+    }
+
+    /* -------------------------------------------------------
+       Main PartyBox Hero Cube
+    ------------------------------------------------------- */
+    function PartyBoxCube({ mood, illuminationOn, paused, fontVersion, onCubeClick }) {
+      const groupRef = useRef(null);
+      const pulseRef = useRef(0);
+
+      const coreGeo = useMemo(() => new RoundedBoxGeometry(2.14, 2.14, 2.14, 5, 0.14), []);
+      const cornerGeo = useMemo(() => new THREE.OctahedronGeometry(0.115, 1), []);
+      const edgeHGeo = useMemo(() => new THREE.BoxGeometry(1.98, 0.045, 0.045), []);
+      const edgeVGeo = useMemo(() => new THREE.BoxGeometry(0.045, 1.98, 0.045), []);
+      const edgeZGeo = useMemo(() => new THREE.BoxGeometry(0.045, 0.045, 1.98), []);
+
+      const faceAssets = useMemo(() => {
+        return FACE_SPECS.map((spec) => ({
+          ...spec,
+          maps: buildFaceMaps(spec)
+        }));
+      }, [fontVersion]);
+
+      useEffect(() => {
+        return () => {
+          faceAssets.forEach((f) => {
+            f.maps.map.dispose();
+            f.maps.emissiveMap.dispose();
+            f.maps.roughnessMap.dispose();
+          });
+        };
+      }, [faceAssets]);
+
+      useEffect(() => {
+        return () => {
+          coreGeo.dispose();
+          cornerGeo.dispose();
+          edgeHGeo.dispose();
+          edgeVGeo.dispose();
+          edgeZGeo.dispose();
+        };
+      }, [coreGeo, cornerGeo, edgeHGeo, edgeVGeo, edgeZGeo]);
+
+      const corners = useMemo(() => {
+        const list = [];
+        const p = 1.07;
+        for (const x of [-p, p]) {
+          for (const y of [-p, p]) {
+            for (const z of [-p, p]) list.push([x, y, z]);
+          }
+        }
+        return list;
+      }, []);
+
+      const edges = useMemo(() => {
+        const p = 1.08;
+        const list = [];
+        for (const y of [-p, p]) for (const z of [-p, p]) list.push({ pos: [0, y, z], geo: edgeHGeo });
+        for (const x of [-p, p]) for (const z of [-p, p]) list.push({ pos: [x, 0, z], geo: edgeVGeo });
+        for (const x of [-p, p]) for (const y of [-p, p]) list.push({ pos: [x, y, 0], geo: edgeZGeo });
+        return list;
+      }, [edgeHGeo, edgeVGeo, edgeZGeo]);
+
+      // Ignore drag releases (e.delta > 5px) so rotating camera doesn't fire sparks
+      const handleCubeClick = (e) => {
+        e.stopPropagation();
+        if (e.delta > 5) return;
+        pulseRef.current = 1.0;
+        onCubeClick();
+      };
+
+      useFrame((state, delta) => {
+        if (!groupRef.current) return;
+        const dt = Math.min(delta, 0.05);
+        const t = state.clock.elapsedTime;
+        if (!paused) {
+          groupRef.current.position.y = Math.sin(t * 0.92) * 0.13;
+          groupRef.current.rotation.x = Math.sin(t * 0.55) * 0.032;
+          groupRef.current.rotation.z = Math.cos(t * 0.48) * 0.028;
+        }
+        if (pulseRef.current > 0) {
+          pulseRef.current = Math.max(0, pulseRef.current - dt * 3.8);
+          const bounce = 1 + Math.sin(pulseRef.current * Math.PI) * 0.055;
+          groupRef.current.scale.setScalar(bounce);
+        } else {
+          groupRef.current.scale.setScalar(1);
+        }
+      });
+
+      const goldEmissive = illuminationOn ? 0.55 : 0.12;
+
+      return h(
+        'group',
+        { ref: groupRef, onClick: handleCubeClick },
+        h(
+          'mesh',
+          { geometry: coreGeo },
+          h('meshPhysicalMaterial', {
+            color: '#0b1424',
+            metalness: 0.35,
+            roughness: 0.24,
+            clearcoat: 0.92,
+            clearcoatRoughness: 0.14
+          })
+        ),
+
+        faceAssets.map((face) =>
+          h(
+            'mesh',
+            { key: `${face.key}-${fontVersion}`, position: face.pos, rotation: face.rot },
+            h('planeGeometry', { args: [1.82, 1.82] }),
+            h('meshStandardMaterial', {
+              map: face.maps.map,
+              emissive: '#ffffff',
+              emissiveMap: face.maps.emissiveMap,
+              emissiveIntensity: illuminationOn ? 0.92 : 0.28,
+              roughness: 1.0,
+              roughnessMap: face.maps.roughnessMap,
+              metalness: 0.42
+            })
+          )
+        ),
+
+        edges.map((ed, idx) =>
+          h(
+            'mesh',
+            { key: `e-${idx}`, position: ed.pos, geometry: ed.geo },
+            h('meshStandardMaterial', {
+              color: mood.primary,
+              emissive: mood.primary,
+              emissiveIntensity: goldEmissive,
+              metalness: 0.92,
+              roughness: 0.2
+            })
+          )
+        ),
+
+        corners.map((pos, idx) =>
+          h(
+            'mesh',
+            { key: `c-${idx}`, position: pos, geometry: cornerGeo },
+            h('meshStandardMaterial', {
+              color: mood.secondary,
+              emissive: mood.primary,
+              emissiveIntensity: illuminationOn ? 1.25 : 0.25,
+              metalness: 0.85,
+              roughness: 0.15
+            })
+          )
+        ),
+
+        illuminationOn &&
+          h(GlowAura, { colorA: mood.rimA, colorB: mood.rimB, intensity: 0.95 })
+      );
+    }
+
+    /* -------------------------------------------------------
+       Subtle Ground Reflection Glow Pool
+    ------------------------------------------------------- */
+    function FloorGlow({ mood, illuminationOn }) {
+      const tex = useMemo(
+        () => createSoftGlowTexture(256, 'rgba(255,255,255,0.65)', 'rgba(255,255,255,0.22)'),
+        []
+      );
+      useEffect(() => () => tex.dispose(), [tex]);
+
+      return h(
+        'mesh',
+        { position: [0, -2.05, 0], rotation: [-Math.PI / 2, 0, 0] },
+        h('planeGeometry', { args: [8.8, 8.8] }),
+        h('meshBasicMaterial', {
+          map: tex,
+          color: mood.floorColor,
+          transparent: true,
+          opacity: illuminationOn ? 0.28 : 0.1,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+    }
+
+    /* -------------------------------------------------------
+       Camera & OrbitControls Rig (Smooth Face Transitions)
+    ------------------------------------------------------- */
+    function CameraRig({ targetView, onUserInteract, autoRotate, paused }) {
+      const { camera, gl } = useThree();
+      const controlsRef = useRef(null);
+      const goalRef = useRef(null);
+
+      useEffect(() => {
+        const controls = new OrbitControls(camera, gl.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.055;
+        controls.enablePan = false;
+        controls.minDistance = 4.0;
+        controls.maxDistance = 11.5;
+        controls.autoRotate = autoRotate && !paused;
+        controls.autoRotateSpeed = 0.65;
+        controlsRef.current = controls;
+
+        const handleStart = () => {
+          goalRef.current = null;
+          onUserInteract();
+        };
+        controls.addEventListener('start', handleStart);
+
+        return () => {
+          controls.removeEventListener('start', handleStart);
+          controls.dispose();
+          controlsRef.current = null;
+        };
+      }, [camera, gl]);
+
+      useEffect(() => {
+        if (!controlsRef.current) return;
+        controlsRef.current.autoRotate = autoRotate && !paused && !goalRef.current;
+      }, [autoRotate, paused]);
+
+      useEffect(() => {
+        if (targetView) {
+          goalRef.current = new THREE.Vector3(targetView.pos[0], targetView.pos[1], targetView.pos[2]);
+          if (controlsRef.current) controlsRef.current.autoRotate = false;
+        }
+      }, [targetView]);
+
+      useFrame((_, delta) => {
+        const controls = controlsRef.current;
+        if (!controls) return;
+        const dt = Math.min(delta, 0.05);
+
+        if (goalRef.current) {
+          camera.position.lerp(goalRef.current, Math.min(1, dt * 4.2));
+          if (camera.position.distanceTo(goalRef.current) < 0.04) {
+            goalRef.current = null;
+            controls.autoRotate = autoRotate && !paused;
+          }
+        } else {
+          controls.autoRotate = autoRotate && !paused;
+        }
+        controls.update();
+      });
+
+      return null;
+    }
+
+    /* -------------------------------------------------------
+       Error Boundary for Safe WebGL Rendering
+    ------------------------------------------------------- */
+    class CanvasErrorBoundary extends Component {
+      constructor(props) {
+        super(props);
+        this.state = { hasError: false, message: '' };
+      }
+      static getDerivedStateFromError(error) {
+        return { hasError: true, message: error?.message || 'Ошибка WebGL' };
+      }
+      render() {
+        if (this.state.hasError) {
+          return h(
+            'div',
+            { className: 'fallback-box' },
+            h('h2', null, 'WebGL не смог запуститься'),
+            h('p', null, this.state.message)
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    /* -------------------------------------------------------
+       Splash Intro Modal (Timer, Pause, Skip, Session Logic)
+    ------------------------------------------------------- */
+    function SplashOverlay({ visible, onFinish }) {
+      const [remaining, setRemaining] = useState(INTRO_DURATION);
+      const [introPaused, setIntroPaused] = useState(false);
+      const [dontShowSession, setDontShowSession] = useState(true);
+
+      useEffect(() => {
+        if (visible) {
+          setRemaining(INTRO_DURATION);
+          setIntroPaused(false);
+        }
+      }, [visible]);
+
+      useEffect(() => {
+        if (!visible || introPaused) return;
+        let last = performance.now();
+        const id = window.setInterval(() => {
+          const now = performance.now();
+          const dt = (now - last) / 1000;
+          last = now;
+          setRemaining((prev) => {
+            const next = prev - dt;
+            if (next <= 0) {
+              window.clearInterval(id);
+              if (dontShowSession) writeSessionIntroSeen(true);
+              onFinish();
+              return 0;
+            }
+            return next;
+          });
+        }, 50);
+        return () => window.clearInterval(id);
+      }, [visible, introPaused, dontShowSession, onFinish]);
+
+      const handleSkip = () => {
+        if (dontShowSession) writeSessionIntroSeen(true);
+        onFinish();
+      };
+
+      const radius = 29;
+      const circumference = 2 * Math.PI * radius;
+      const progress = Math.max(0, Math.min(1, remaining / INTRO_DURATION));
+      const dashOffset = circumference * (1 - progress);
+
+      return h(
+        'div',
+        { className: `splash-backdrop ${visible ? '' : 'closing'}` },
+        h(
+          'div',
+          { className: 'splash-card' },
+          h('div', { className: 'splash-corner tl' }),
+          h('div', { className: 'splash-corner tr' }),
+          h('div', { className: 'splash-corner bl' }),
+          h('div', { className: 'splash-corner br' }),
+
+          h('div', { className: 'splash-eyebrow' }, 'WINTER EDITION · 2027'),
+          h('h1', { className: 'splash-title' }, 'PARTYBOX'),
+          h(
+            'p',
+            { className: 'splash-subtitle' },
+            'Интерактивный 3D-артефакт в стиле Nordic Midnight со снегопадом и праздничной иллюминацией.'
+          ),
+
+          h(
+            'div',
+            { className: 'timer-ring-wrap' },
+            h(
+              'svg',
+              { viewBox: '0 0 68 68' },
+              h('circle', {
+                cx: 34,
+                cy: 34,
+                r: radius,
+                fill: 'none',
+                stroke: 'rgba(230, 184, 92, 0.16)',
+                strokeWidth: 4
+              }),
+              h('circle', {
+                cx: 34,
+                cy: 34,
+                r: radius,
+                fill: 'none',
+                stroke: '#e6b85c',
+                strokeWidth: 4,
+                strokeLinecap: 'round',
+                strokeDasharray: circumference,
+                strokeDashoffset: dashOffset,
+                style: { transition: 'stroke-dashoffset 0.08s linear' }
+              })
+            ),
+            h('div', { className: 'timer-count' }, Math.ceil(remaining))
+          ),
+
+          h(
+            'div',
+            { className: 'splash-actions' },
+            h(
+              'button',
+              {
+                className: 'btn-glass',
+                onClick: () => setIntroPaused((p) => !p)
+              },
+              introPaused ? '▶ Продолжить' : '❚❚ Пауза'
+            ),
+            h(
+              'button',
+              {
+                className: 'btn-gold',
+                onClick: handleSkip
+              },
+              'Перейти к сцене →'
+            )
+          ),
+
+          h(
+            'label',
+            { className: 'splash-session' },
+            h('input', {
+              type: 'checkbox',
+              checked: dontShowSession,
+              onChange: (e) => {
+                setDontShowSession(e.target.checked);
+                writeSessionIntroSeen(e.target.checked);
+              }
+            }),
+            h('span', null, 'Показывать заставку один раз за сессию')
+          )
+        )
+      );
+    }
+
+    /* -------------------------------------------------------
+       Main Application Root
+    ------------------------------------------------------- */
+    function App() {
+      const reducedMotion = useMemo(
+        () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        []
+      );
+
+      const [moodKey, setMoodKey] = useState('champagne');
+      const [snowLevel, setSnowLevel] = useState(reducedMotion ? 'calm' : 'storm');
+      const [illuminationOn, setIlluminationOn] = useState(true);
+      const [autoRotate, setAutoRotate] = useState(!reducedMotion);
+      const [paused, setPaused] = useState(false);
+      const [activeViewId, setActiveViewId] = useState('hero');
+      const [targetView, setTargetView] = useState(null);
+      const [hudHidden, setHudHidden] = useState(false);
+      const [hintFaded, setHintFaded] = useState(false);
+      const [burstTick, setBurstTick] = useState(0);
+      const [fontVersion, setFontVersion] = useState(0);
+      const [showSplash, setShowSplash] = useState(() => !readSessionIntroSeen());
+
+      const mood = MOODS[moodKey];
+
+      useEffect(() => {
+        let alive = true;
+        if (document.fonts && document.fonts.load) {
+          Promise.race([
+            Promise.all([
+              document.fonts.load('800 100px Manrope'),
+              document.fonts.load('700 32px Manrope'),
+              document.fonts.load('600 32px Manrope')
+            ]),
+            new Promise((res) => setTimeout(res, 1800))
+          ]).then(() => {
+            if (alive) setFontVersion((v) => v + 1);
+          });
+        }
+        return () => {
+          alive = false;
+        };
+      }, []);
+
+      const handleSelectView = useCallback((view) => {
+        setActiveViewId(view.id);
+        setTargetView({ ...view, _t: Date.now() });
+        setHintFaded(true);
+      }, []);
+
+      const handleUserInteract = useCallback(() => {
+        setHintFaded(true);
+      }, []);
+
+      const handleCubeClick = useCallback(() => {
+        setBurstTick((t) => t + 1);
+        setHintFaded(true);
+      }, []);
+
+      return h(
+        'div',
+        { className: `scene-shell ${hudHidden ? 'hud-hidden' : ''}` },
+
+        h('div', { className: 'aurora-glow', style: { background: mood.auroraBg } }),
+        h('div', { className: 'vignette' }),
+
+        h(
+          'div',
+          { className: 'canvas-host' },
+          h(
+            CanvasErrorBoundary,
+            null,
+            h(
+              Canvas,
+              {
+                dpr: [1, 2],
+                camera: { position: [4.1, 2.5, 4.9], fov: 40, near: 0.1, far: 80 },
+                gl: {
+                  antialias: true,
+                  alpha: true,
+                  powerPreference: 'high-performance',
+                  toneMapping: THREE.ACESFilmicToneMapping,
+                  toneMappingExposure: 1.12
+                }
+              },
+              h('color', { attach: 'background', args: ['#070d17'] }),
+              h('fog', { attach: 'fog', args: ['#070d17', 11, 28] }),
+
+              h(ProceduralEnv),
+              h('ambientLight', { intensity: 0.38 }),
+              h('hemisphereLight', { args: ['#c7dcff', '#0c1424', 0.65] }),
+              h('directionalLight', {
+                position: [5.5, 7.0, 5.5],
+                intensity: 1.9,
+                color: mood.keyLight
+              }),
+              h('directionalLight', {
+                position: [-6.0, 2.5, -4.5],
+                intensity: 1.05,
+                color: mood.fillLight
+              }),
+              illuminationOn &&
+                h('pointLight', {
+                  position: [0, 0.2, 0],
+                  distance: 8,
+                  decay: 2,
+                  intensity: 2.2,
+                  color: mood.accentLight
+                }),
+              illuminationOn &&
+                h('pointLight', {
+                  position: [0, 3.6, 2.4],
+                  distance: 10,
+                  decay: 2,
+                  intensity: 1.8,
+                  color: mood.secondary
+                }),
+
+              h(PartyBoxCube, {
+                mood,
+                illuminationOn,
+                paused,
+                fontVersion,
+                onCubeClick: handleCubeClick
+              }),
+              h(FestiveGarland, { mood, enabled: illuminationOn, paused }),
+              h(SparkBurst, { trigger: burstTick, mood }),
+              h(FloorGlow, { mood, illuminationOn }),
+              h(Snowfall, { level: snowLevel, paused, mood }),
+
+              h(CameraRig, {
+                targetView,
+                onUserInteract: handleUserInteract,
+                autoRotate,
+                paused
+              })
+            )
+          )
+        ),
+
+        h(
+          'header',
+          { className: 'hud-top' },
+          h(
+            'div',
+            { className: 'brand-pill' },
+            h('span', { className: 'brand-dot' }),
+            h('span', { className: 'brand-title' }, 'PartyBox'),
+            h('span', { className: 'brand-tag' }, '2027 · 3D')
+          ),
+          h(
+            'div',
+            { className: 'top-actions' },
+            h(
+              'button',
+              {
+                className: `btn-glass ${paused ? 'active' : ''}`,
+                onClick: () => setPaused((p) => !p),
+                title: 'Пауза / Продолжить анимацию'
+              },
+              paused ? '▶ Пуск' : '❚❚ Пауза'
+            ),
+            h(
+              'button',
+              {
+                className: 'btn-glass',
+                onClick: () => setShowSplash(true),
+                title: 'Показать новогоднюю заставку'
+              },
+              '✦ Заставка'
+            ),
+            h(
+              'button',
+              {
+                className: 'btn-glass',
+                onClick: () => setHudHidden(true),
+                title: 'Скрыть интерфейс для чистого обзора'
+              },
+              'Скрыть UI'
+            )
+          )
+        ),
+
+        h(
+          'button',
+          {
+            className: 'btn-glass hud-restore',
+            onClick: () => setHudHidden(false)
+          },
+          'Показать UI'
+        ),
+
+        h(
+          'div',
+          { className: 'hud-bottom' },
+          h(
+            'div',
+            { className: `hint-pill ${hintFaded ? 'faded' : ''}` },
+            'Тяните мышкой, чтобы вращать · Клик по кубу — салют из искр'
+          ),
+          h(
+            'div',
+            { className: 'dock-panel' },
+            h(
+              'div',
+              { className: 'dock-row' },
+              h('span', { className: 'dock-label' }, 'Грани'),
+              h(
+                'div',
+                { className: 'dock-group' },
+                CAMERA_VIEWS.map((view) =>
+                  h(
+                    'button',
+                    {
+                      key: view.id,
+                      className: `btn-glass ${view.btnClass} ${activeViewId === view.id ? 'active' : ''}`,
+                      onClick: () => handleSelectView(view)
+                    },
+                    view.label
+                  )
+                )
+              )
+            ),
+
+            h('div', { className: 'dock-divider' }),
+
+            h(
+              'div',
+              { className: 'dock-row' },
+              h(
+                'div',
+                { className: 'dock-group' },
+                h('span', { className: 'dock-label' }, 'Свет'),
+                Object.values(MOODS).map((m) =>
+                  h(
+                    'button',
+                    {
+                      key: m.id,
+                      className: `btn-glass ${moodKey === m.id ? 'active' : ''}`,
+                      onClick: () => setMoodKey(m.id)
+                    },
+                    m.label
+                  )
+                )
+              ),
+              h(
+                'div',
+                { className: 'dock-group' },
+                h(
+                  'button',
+                  {
+                    className: `btn-glass ${illuminationOn ? 'active' : ''}`,
+                    onClick: () => setIlluminationOn((v) => !v)
+                  },
+                  illuminationOn ? '✨ Гирлянда' : 'Гирлянда выкл'
+                ),
+                h(
+                  'button',
+                  {
+                    className: `btn-glass ${snowLevel !== 'off' ? 'active' : ''}`,
+                    onClick: () => {
+                      const idx = SNOW_LEVELS.findIndex((s) => s.id === snowLevel);
+                      setSnowLevel(SNOW_LEVELS[(idx + 1) % SNOW_LEVELS.length].id);
+                    }
+                  },
+                  `❄ Снег: ${SNOW_LEVELS.find((s) => s.id === snowLevel).label}`
+                ),
+                h(
+                  'button',
+                  {
+                    className: `btn-glass ${autoRotate ? 'active' : ''}`,
+                    onClick: () => setAutoRotate((v) => !v)
+                  },
+                  autoRotate ? '↻ Вращение' : '↻ Стоп'
+                )
+              )
+            )
+          )
+        ),
+
+        h(SplashOverlay, {
+          visible: showSplash,
+          onFinish: () => setShowSplash(false)
+        })
+      );
+    }
+
+    createRoot(document.getElementById('root')).render(h(App));
+  </script>
+</body>
+</html>
